@@ -26,11 +26,11 @@ button:disabled { opacity: .48; cursor: default }
 .masthead { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 2px solid; min-height: 72px }
 .brand { display: flex; align-items: center; gap: 9px; font: 900 clamp(18px, 2vw, 25px)/1 Arial, sans-serif; letter-spacing: -.065em }
 .brand i { width: 22px; height: 22px; background: var(--color-ink); clip-path: polygon(0 0,65% 0,65% 33%,100% 33%,100% 100%,35% 100%,35% 65%,0 65%) }
-nav { --tab-gap: clamp(10px, 3vw, 35px); position: relative; display: grid; grid-template-columns: repeat(2,1fr); gap: var(--tab-gap) }
+nav { --tab-gap: clamp(8px, 2.5vw, 24px); position: relative; display: grid; grid-template-columns: repeat(2,max-content); gap: var(--tab-gap) }
 nav a { min-height: 44px; display: inline-flex; align-items: center; padding-left: 15px; white-space: nowrap; font-size: 14px; font-weight: 700 }
-nav::before { content: ''; position: absolute; pointer-events:none; top: calc(50% - 4px); left: 0; width: 8px; height: 8px; background: var(--color-ink) }
-nav:has(a:last-child[aria-current])::before { left: calc((100% + var(--tab-gap)) / 2) }
-@media (prefers-reduced-motion:no-preference) { nav::before { transition: left .16s ease-out } }
+nav::before { content: ''; position: absolute; pointer-events:none; grid-area: 1 / 1 / 2 / 2; top: calc(50% - 4px); inset-inline: 0; height: 8px; border-inline-start: 8px solid }
+nav:has(a:last-child[aria-current])::before { transform: translateX(calc(100% + var(--tab-gap))) }
+@media (prefers-reduced-motion:no-preference) { nav::before { transition: transform .16s ease-out } }
 .poster { margin: 17px 0 27px; height: clamp(196px, 22vw, 280px); overflow: hidden; display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; border-bottom: 2px solid; position: relative }
 .title-cut { position: relative; isolation: isolate; padding: 12px 0 18px clamp(12px, 2vw, 27px); width: max-content }
 .title-cut::before { content: ''; position: absolute; inset: 0 -8% -2% 0; z-index: -1; background: var(--color-active); clip-path: polygon(0 17%,8% 17%,8% 4%,48% 4%,48% 0,83% 0,83% 12%,91% 12%,91% 48%,100% 48%,100% 88%,94% 88%,94% 100%,48% 100%,48% 90%,25% 90%,25% 71%,6% 71%,6% 58%,0 58%) }
