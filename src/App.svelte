@@ -11,7 +11,7 @@
   import { editHash, playHash, readyHash, readSettings } from './lib/share-settings'
   import { clearActiveRound, createActiveRound, readActiveRound, saveActiveRound, type ActiveRound } from './lib/active-round'
   import { clock, readRounds, roundPrefix, type CompletedRound, type RoundPreview } from './lib/round'
-  import { builtins, range, readPresets, removeSavedPreset, rulesKey, storagePrefix, type Preset } from './lib/presets'
+  import { builtins, customPresetName, range, readPresets, removeSavedPreset, rulesKey, storagePrefix, type Preset } from './lib/presets'
 
   type Page = 'home' | 'edit' | 'ready' | 'play' | 'result' | 'history'
   let page = $state<Page>('home')
@@ -90,8 +90,8 @@
       if (!stay) go('home')
     } catch { notice = '無法寫入本機儲存空間，可先套用設定。' }
   }
-  function openPresetName() {
-    presetName = ''
+  function openPresetName(previous: Preset) {
+    presetName = previous.name === customPresetName ? '' : previous.name
     presetNameDialog?.showModal()
   }
   function savePreviousPreset(event: SubmitEvent, previous: Preset) {
@@ -202,7 +202,7 @@
                 <strong>上一輪配置 <small>{previous.name}</small></strong><span class="quantity">{previous.count} 格</span>
               </button>
               {#if !alreadySaved}
-                <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={openPresetName}>加入</button>
+                <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>加入</button>
               {/if}
             </div>
             <dialog class="confirm-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">

@@ -1,6 +1,7 @@
 import type { Preset } from './preset-config'
-import { currentLayoutVersion, randomSeed, type LayoutVersion } from './board-layout'
+import { currentLayoutVersion, isLayoutVersion, randomSeed, type LayoutVersion } from './board-layout'
 import { roundPrefix, type CompletedRound } from './round'
+import { playHash, readSettings } from './share-settings'
 
 const storageKey = 'schulte:active-round:v1'
 export type ActiveRound = {
@@ -20,11 +21,16 @@ export function createActiveRound(hash: string): ActiveRound {
 export function readActiveRound(hash: string, preset: Preset): ActiveRound | null {
   try {
     const run = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as ActiveRound | null
-    if (!run || run.hash !== hash || typeof run.id !== 'string' || !run.id ||
+    if (!run || typeof run.hash !== 'string' || typeof run.id !== 'string' || !run.id ||
       !Number.isInteger(run.seed) || run.seed < 0 || run.seed > 0xffffffff ||
-      (run.layoutVersion !== undefined && run.layoutVersion !== 1 && run.layoutVersion !== 2) ||
+      (run.layoutVersion !== undefined && !isLayoutVersion(run.layoutVersion)) ||
       (run.openedAt !== null && (!Number.isFinite(run.openedAt) || run.openedAt <= 0)) ||
       !Array.isArray(run.picks) || (run.openedAt === null && run.picks.length)) return null
+    if (run.hash !== hash) {
+      const saved = run.hash.startsWith('#play?') ? readSettings(run.hash) : null
+      if (!saved || playHash(saved) !== hash) return null
+      run.hash = hash
+    }
 
     let found = 0
     let last = 0

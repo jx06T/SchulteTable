@@ -3,7 +3,7 @@
   import { slide } from 'svelte/transition'
   import SettingsPreview from './SettingsPreview.svelte'
   import { counts, customPresetName, defaultDirection, defaultLimit, defaultSpeed, directions, layouts, memorySeconds, rulesKey, type Preset } from './presets'
-  import { motionSpeeds, ringSpeed, speedLabel } from './preset-config'
+  import { defaultMotionStyle, defaultWaveDirection, motionLabels, motionSpeeds, motionStyleFor, motionStylesFor, outlineLabels, ringSpeed, speedLabel, waveDirections } from './preset-config'
   import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
   let { initial, fromReady, known, onsave, onapply, oncancel }: {
     initial: Preset
@@ -15,9 +15,13 @@
   } = $props()
   let draft = $state<Preset>()
   let name = $state('')
+  let nameField = $state<HTMLInputElement>()
+  let triedSaving = $state(false)
+  let missingName = $derived(triedSaving && !name.trim())
   let expandMs = $state(180)
   onMount(() => {
-    draft = { ...initial, speed:initial.speed ?? defaultSpeed, direction:initial.direction ?? defaultDirection }
+    draft = { ...initial, speed:initial.speed ?? defaultSpeed, direction:initial.direction ?? defaultDirection,
+      motionStyle:motionStyleFor(initial), waveDirection:initial.waveDirection ?? defaultWaveDirection, outline:initial.outline ?? 'square' }
     if (initial.ratings) {
       const scale = resolveRatings(initial.ratings)
       draft.ratings = {tiers:scale.tiers.map(tier=>({...tier})),fallback:scale.fallback}
@@ -30,12 +34,27 @@
   let invalidRatings = $derived(draft?.ratings && !validRatings(draft.ratings))
   let exists = $derived(draft && !invalid && !invalidTime && !invalidRatings &&
     known.some(p => rulesKey(p) === rulesKey(draft!)))
+  let cannotSave = $derived(exists || invalid || invalidTime || invalidRatings)
+
+  function savePreset() {
+    if (!draft || cannotSave) return
+    const trimmedName = name.trim()
+    if (!trimmedName) {
+      triedSaving = true
+      nameField?.focus()
+      return
+    }
+    onsave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: trimmedName })
+  }
+
   function changeLayout(layout: Preset['layout']) {
     if (!draft || draft.layout === layout) return
     if (draft.speed === (draft.layout === '同心圓環' ? ringSpeed : defaultSpeed)) {
       draft.speed = layout === '同心圓環' ? ringSpeed : defaultSpeed
     }
     draft.layout = layout
+    if (draft.motionStyle && !motionStylesFor(layout).includes(draft.motionStyle)) draft.motionStyle = defaultMotionStyle(layout)
+    if (layout !== '不規則多邊形') draft.outline = 'square'
     if (layout !== '同心圓環' && draft.direction === 'alternating') draft.direction = defaultDirection
     if (!counts[layout].includes(draft.count)) draft.count = counts[layout][0]
   }
@@ -51,6 +70,11 @@
     <fieldset><legend>格數</legend><div class="choices">
       {#each counts[draft.layout] as size}<button aria-pressed={draft.count === size} onclick={() => { if (draft) draft.count = size }}>{size}</button>{/each}
     </div></fieldset>
+    {#if draft.layout === '不規則多邊形'}
+      <label class="form-label">棋盤外框<select bind:value={draft.outline}>
+        <option value="square">{outlineLabels.square}</option><option value="circle">{outlineLabels.circle}</option>
+      </select></label>
+    {/if}
     <div class="field-pair">
       <label>符號<select bind:value={draft.letters}><option value={false}>數字</option><option value={true}>字母 A–Z</option></select></label>
       <label>順序<select bind:value={draft.reverse}><option value={false}>升序</option><option value={true}>降序</option></select></label>
@@ -61,11 +85,18 @@
       <div class="option-group">
         <label>動態<input type="checkbox" aria-controls="motion-options" aria-expanded={draft.motion} bind:checked={draft.motion}></label>
         {#if draft.motion}<div id="motion-options" class="sub-option" transition:slide={{duration:expandMs}}>
+          <label>動態類型<select bind:value={draft.motionStyle}>
+            {#each motionStylesFor(draft.layout) as style}<option value={style}>{motionLabels[style]}</option>{/each}
+          </select></label>
           <label>速度<select bind:value={draft.speed}>{#each motionSpeeds as speed}<option value={speed}>{speedLabel(speed)}</option>{/each}</select></label>
-          {#if draft.layout !== '隨機散佈'}
+          {#if draft.motionStyle === 'rotate'}
             <label>旋轉方向<select bind:value={draft.direction}>
               <option value="cw">{directions.cw}</option><option value="ccw">{directions.ccw}</option>
               {#if draft.layout === '同心圓環'}<option value="alternating">{directions.alternating}</option>{/if}
+            </select></label>
+          {:else if draft.motionStyle === 'wave'}
+            <label>波浪方向<select bind:value={draft.waveDirection}>
+              {#each Object.entries(waveDirections) as [direction, label]}<option value={direction}>{label}</option>{/each}
             </select></label>
           {/if}
         </div>{/if}
@@ -105,9 +136,10 @@
       {/if}
     </details>
     {#if invalidRatings}<p class="note" role="alert">門檻須依序增加，每格以 0.5 秒為單位，並填寫各級評價。</p>{/if}
-    <label class="form-label">預設名稱<input type="text" maxlength="32" bind:value={name} placeholder="為這組設定命名"></label>
+    <label class="form-label">預設名稱<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="為這組設定命名" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
+    {#if missingName}<p class="note" id="preset-name-error" role="alert">請輸入預設名稱。</p>{/if}
     <div class="actions">
-      <button class="secondary" disabled={exists || invalid || invalidTime || invalidRatings || !name.trim()} onclick={() => draft && onsave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: name.trim() })}>{exists ? '已經是預設' : '儲存預設'}</button>
+      <button class="secondary" disabled={cannotSave} onclick={savePreset}>{exists ? '已經是預設' : '儲存預設'}</button>
       <button class="primary" disabled={invalid || invalidTime || invalidRatings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
     </div>
     </div><SettingsPreview preset={draft}/></div>

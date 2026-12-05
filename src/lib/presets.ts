@@ -1,4 +1,4 @@
-import { builtins, displayDefaults, validPlaySettings, type Preset } from './preset-config'
+import { builtins, displayDefaults, normalizeStoredMotionStyle, validPlaySettings, type Preset } from './preset-config'
 import { rulesKey } from './preset-codec'
 import { validRatings } from './ratings'
 
@@ -22,6 +22,7 @@ function readStoredPresets(): Preset[] {
       if (!stored) continue
       const p = { ...displayDefaults, ...stored, motion: stored.motion ?? stored.rotation }
       delete p.rotation
+      p.motionStyle = normalizeStoredMotionStyle(p.motionStyle)
       if (!validRatings(p.ratings)) delete p.ratings
       if (p && typeof p.id === 'string' && key === storagePrefix + p.id && typeof p.name === 'string'
         && p.name.trim() && validPlaySettings(p)) {

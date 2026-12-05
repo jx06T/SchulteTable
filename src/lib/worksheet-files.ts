@@ -21,7 +21,7 @@ async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:
   ctx.scale(boardWidth/boardSize,boardWidth/boardSize)
   ctx.lineWidth = .85
   ctx.strokeStyle = ink
-  for (const cell of sampleBoard(preset.layout,preset.count,seed)) {
+  for (const cell of sampleBoard(preset,seed)) {
     const outline = new Path2D(cell.path)
     ctx.fillStyle = paper
     ctx.fill(outline)
@@ -36,7 +36,7 @@ async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:
   text('用時 t（秒）',590,660,11,{color:muted,align:'right'})
   line(30,674,300); line(320,674,590)
   const configs = [
-    ['版型',preset.layout], ['順序',range(preset).join(' → ')],
+    ['版型',preset.layout+(preset.outline === 'circle' ? '（圓形）' : '')], ['順序',range(preset).join(' → ')],
     ['計時',preset.countdown ? '限時 ' + preset.limit + ' 秒' : '正向計時']
   ]
   const row = (pairs: string[][], left: number, right: number) => pairs.forEach(([key,value],index) => {

@@ -3,7 +3,7 @@
   import SettingsPreview from './SettingsPreview.svelte'
   import Icon from './Icon.svelte'
   import { defaultDirection, defaultSpeed, directions, range, type Preset } from './presets'
-  import { speedLabel } from './preset-config'
+  import { defaultWaveDirection, motionLabels, motionStyleFor, outlineLabels, speedLabel, waveDirections } from './preset-config'
   import { batchUrl, gameUrl } from './share-settings'
   import { randomSeed } from './board-layout'
   import { download, imageDataUrl } from './images'
@@ -19,6 +19,7 @@
   let canShareImage = $derived(!!file && !!navigator.canShare?.({files:[file]}))
   let disposed = false
   let exporting = $state(false)
+  let motionStyle = $derived(motionStyleFor(preset))
   let feedbackOptions = $derived([
     { label: '標記找到的', enabled: preset.mark },
     { label: '目標提示', enabled: preset.showTarget },
@@ -75,7 +76,10 @@
   <details class="rule-summary"><summary>玩法細節</summary>
     <dl class="ready-rules">
       <div><dt>順序</dt><dd>{range(preset).join(' → ')}</dd></div>
-      {#if preset.motion}<div><dt>動態</dt><dd>{preset.layout === '隨機散佈' ? '漂移' : directions[preset.direction ?? defaultDirection]} · 速度 {speedLabel(preset.speed ?? defaultSpeed)}</dd></div>{/if}
+      {#if preset.layout === '不規則多邊形'}<div><dt>外框</dt><dd>{outlineLabels[preset.outline ?? 'square']}</dd></div>{/if}
+      {#if preset.motion}
+        <div><dt>動態</dt><dd>{motionLabels[motionStyle]}{#if motionStyle === 'rotate'} · {directions[preset.direction ?? defaultDirection]}{:else if motionStyle === 'wave'} · {waveDirections[preset.waveDirection ?? defaultWaveDirection]}{/if} · 速度 {speedLabel(preset.speed ?? defaultSpeed)}</dd></div>
+      {/if}
       <div><dt>啟用</dt><dd>{feedbackOptions.filter(option => option.enabled).map(option => option.label).join('、') || '無'}</dd></div>
       <div><dt>關閉</dt><dd>{feedbackOptions.filter(option => !option.enabled).map(option => option.label).join('、') || '無'}</dd></div>
     </dl>

@@ -1,11 +1,13 @@
 import {
   customPresetName, defaultDirection, defaultLimit, defaultMemorySeconds, defaultSpeed, directions,
-  layoutCodes, officialPresets, playFlags, validPlaySettings, type Preset, type RotationDirection
+  layoutCodes, motionStyleFor, officialPresets, playFlags, validPlaySettings, type Preset, type RotationDirection
 } from './preset-config'
 import { ratingsFor, suggestedRatings, validRatings, type RatingScale } from './ratings'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
+const motionCodes = { s: 'scale', w: 'wave' } as const
+const waveCodes = { h: 'horizontal', t: 'turning' } as const
 
 function encodeText(value: string) {
   return btoa(String.fromCharCode(...encoder.encode(value)))
@@ -33,8 +35,18 @@ function encodePlaySettings(preset: Preset) {
   if (preset.countdown && preset.limit !== defaultLimit) params.set('t', preset.limit.toString(36))
   const speed = preset.speed ?? defaultSpeed
   const direction = preset.direction ?? defaultDirection
+  const style = motionStyleFor(preset)
+  if (preset.layout === '不規則多邊形' && preset.outline === 'circle') params.set('b', 'c')
   if (preset.motion && speed !== defaultSpeed) params.set('m', speed.toString(36))
-  if (preset.motion && preset.layout !== '隨機散佈' && direction !== defaultDirection) {
+  if (preset.motion) {
+    const motion = Object.entries(motionCodes).find(([, value]) => value === style)
+    if (motion) params.set('a', motion[0])
+    if (style === 'wave') {
+      const wave = Object.entries(waveCodes).find(([, value]) => value === preset.waveDirection)
+      if (wave) params.set('q', wave[0])
+    }
+  }
+  if (preset.motion && style === 'rotate' && direction !== defaultDirection) {
     params.set('d', direction === 'ccw' ? '-' : 'a')
   }
   return params
@@ -104,6 +116,22 @@ export function decodePreset(params: URLSearchParams): Preset | null {
       limit: params.has('t') ? readNumber(params.get('t')) : defaultLimit
     }
     if (params.has('m')) preset.speed = readNumber(params.get('m'))
+    const outline = params.get('b')
+    if (outline !== null) {
+      if (outline !== 'c') return null
+      preset.outline = 'circle'
+    }
+    const motionCode = params.get('a')
+    const motion = motionCode === 'x' || motionCode === 'y' ? 's' : motionCode
+    if (motion !== null) {
+      if (!Object.hasOwn(motionCodes, motion)) return null
+      preset.motionStyle = motionCodes[motion as keyof typeof motionCodes]
+    }
+    const wave = params.get('q')
+    if (wave !== null) {
+      if (!Object.hasOwn(waveCodes, wave)) return null
+      preset.waveDirection = waveCodes[wave as keyof typeof waveCodes]
+    }
     const direction = params.get('d')
     if (direction !== null) {
       const code = direction === '-' ? 'ccw' : direction === 'a' ? 'alternating' : ''

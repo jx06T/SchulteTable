@@ -1,6 +1,6 @@
-import { validPlaySettings, type Preset } from './preset-config'
+import { normalizeStoredMotionStyle, validPlaySettings, type Preset } from './preset-config'
 import { rulesKey } from './preset-codec'
-import type { LayoutVersion } from './board-layout'
+import { isLayoutVersion, type LayoutVersion } from './board-layout'
 export interface CompletedRound {
   id: string
   version: 1
@@ -19,10 +19,11 @@ export function readRounds(): CompletedRound[] {
     if (!key.startsWith(roundPrefix)) continue
     try {
       const r = JSON.parse(localStorage.getItem(key) ?? 'null')
+      if (r?.game && typeof r.game === 'object') r.game.motionStyle = normalizeStoredMotionStyle(r.game.motionStyle)
       if (r?.version === 1 && key === roundPrefix + r.id && Number.isFinite(r.completedAt)
         && Number.isFinite(r.elapsed) && r.elapsed >= 0 && validPlaySettings(r.game)
         && Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 0xffffffff
-        && (r.layoutVersion === undefined || r.layoutVersion === 1 || r.layoutVersion === 2)
+        && (r.layoutVersion === undefined || isLayoutVersion(r.layoutVersion))
         && Array.isArray(r.values) && r.values.length === r.game.count && new Set(r.values).size === r.game.count
         && r.values.every((v: number) => Number.isInteger(v) && v>=1 && v<=r.game.count)
         && Array.isArray(r.picks) && r.picks.every((p: CompletedRound['picks'][number]) => p && Number.isFinite(p.ms) && Number.isInteger(p.value) && Number.isInteger(p.expected))) items.push(r)

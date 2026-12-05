@@ -1,13 +1,21 @@
-import { defaultDirection, defaultSpeed, type Layout, type Preset } from './preset-config'
+import { defaultDirection, defaultSpeed, motionStyleFor, type Preset } from './preset-config'
 
 export const boardSize = 256
 const middle = boardSize / 2
 type Point = [number, number]
-export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number }
-export type LayoutVersion = 1 | 2
-export const currentLayoutVersion: LayoutVersion = 2
-export type Pose = { angle: number; dx: number; dy: number; scale: number }
-export const still: Pose = { angle: 0, dx: 0, dy: 0, scale: 1 }
+export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point }
+type BoardSettings = Pick<Preset, 'layout' | 'count' | 'outline'>
+export type LayoutVersion = 1 | 2 | 3
+export const currentLayoutVersion: LayoutVersion = 3
+export function isLayoutVersion(value: unknown): value is LayoutVersion {
+  return value === 1 || value === 2 || value === 3
+}
+export type Pose = { angle: number; dx: number; dy: number; scaleX: number; scaleY: number }
+export const still: Pose = { angle: 0, dx: 0, dy: 0, scaleX: 1, scaleY: 1 }
+
+function fitRotation(radius: number, version: LayoutVersion) {
+  return version < 3 ? .69 : Math.min(1,(middle-2)/radius)
+}
 
 function randomFrom(seed: number) {
   return () => {
@@ -20,13 +28,14 @@ function circle([x,y]: Point, radius: number) {
   return `M${x-radius},${y}a${radius},${radius} 0 1 0 ${radius*2},0a${radius},${radius} 0 1 0 ${-radius*2},0Z`
 }
 
-function squareCells(count: number): Cell[] {
+function squareCells(count: number, version: LayoutVersion): Cell[] {
   const side = Math.sqrt(count), size = boardSize / side
+  const rotationScale = fitRotation(middle*Math.SQRT2,version)
   return Array.from({ length: count }, (_, index) => {
     const x = index % side * size, y = Math.floor(index / side) * size
     return {
       path: polygon([[x,y],[x+size,y],[x+size,y+size],[x,y+size]]),
-      center: [x+size/2,y+size/2], fontSize: Math.min(25,size*.39)
+      center: [x+size/2,y+size/2], fontSize: Math.min(25,size*.39), rotationScale
     }
   })
 }
@@ -53,20 +62,23 @@ function ringCells(count: number): Cell[] {
   return cells
 }
 
-function honeycombCells(count: number): Cell[] {
+function honeycombCells(count: number, version: LayoutVersion): Cell[] {
   const radius = Math.round((Math.sqrt(12*count-3)-3)/6)
   const size = 236 / (Math.sqrt(3)*(2*radius+1))
   const cells: Cell[] = []
+  let extent = 0
   for (let q = -radius; q <= radius; q++) {
     for (let r = Math.max(-radius,-q-radius); r <= Math.min(radius,-q+radius); r++) {
       const x = middle + size*Math.sqrt(3)*(q+r/2), y = middle + size*1.5*r
       const points: Point[] = Array.from({length:6}, (_,i) => [
         x+size*Math.cos((i-.5)*Math.PI/3), y+size*Math.sin((i-.5)*Math.PI/3)
       ])
+      for (const [px,py] of points) extent = Math.max(extent,Math.hypot(px-middle,py-middle))
       cells.push({ path: polygon(points), center: [x,y], fontSize: size*.68 })
     }
   }
-  return cells
+  const rotationScale = fitRotation(extent,version)
+  return cells.map(cell => ({ ...cell, rotationScale }))
 }
 
 function clipToNearest(vertices: Point[], center: Point, other: Point): Point[] {
@@ -89,7 +101,13 @@ function clipToNearest(vertices: Point[], center: Point, other: Point): Point[] 
   return result
 }
 
-function irregularCells(count: number, seed: number): Cell[] {
+function voronoiPolygon(centers: Point[], center: Point, boundary: Point[]) {
+  let vertices = boundary
+  for (const other of centers) if (other !== center) vertices = clipToNearest(vertices,center,other)
+  return vertices
+}
+
+function irregularCells(count: number, seed: number, version: LayoutVersion): Cell[] {
   const random = randomFrom(seed), rows = Math.round(Math.sqrt(count)), rowHeight = 236/rows
   const centers: Point[] = []
   for (let row = 0; row < rows; row++) {
@@ -98,11 +116,53 @@ function irregularCells(count: number, seed: number): Cell[] {
       centers.push([10+(column+.5+(random()-.5)*.48)*236/columns,10+(row+.5+(random()-.5)*.48)*rowHeight])
     }
   }
+  const boundary: Point[] = [[10,10],[246,10],[246,246],[10,246]]
+  const rotationScale = fitRotation(118*Math.SQRT2,version)
+  return centers.map(center => ({
+    path: polygon(voronoiPolygon(centers,center,boundary)), center, fontSize: rowHeight*.34, rotationScale
+  }))
+}
+
+function centroid(vertices: Point[]): Point {
+  let area = 0, x = 0, y = 0
+  let [a,b] = vertices[vertices.length-1]
+  for (const [c,d] of vertices) {
+    const cross = a*d-b*c
+    area += cross
+    x += (a+c)*cross
+    y += (b+d)*cross
+    a = c
+    b = d
+  }
+  return [x/(3*area),y/(3*area)]
+}
+
+function circularIrregularCells(count: number, seed: number): Cell[] {
+  const radius = 118, spacing = radius/Math.sqrt(count), random = randomFrom(seed)
+  const phase = random()*2*Math.PI
+  const goldenAngle = Math.PI*(3-Math.sqrt(5))
+  const centers: Point[] = Array.from({ length: count }, (_, index) => {
+    const angle = phase+index*goldenAngle+(random()-.5)*.26
+    const distance = Math.min(radius-spacing*.24,spacing*(Math.sqrt(index+.5)+(random()-.5)*.38))
+    return [middle+Math.cos(angle)*distance,middle+Math.sin(angle)*distance]
+  })
+  // A finely sampled shared rim keeps the cells joined without visible facets.
+  const boundary: Point[] = Array.from({ length: 192 }, (_, index) => {
+    const angle = index*2*Math.PI/192
+    return [middle+Math.cos(angle)*radius,middle+Math.sin(angle)*radius]
+  })
   return centers.map(center => {
-    let vertices: Point[] = [[10,10],[246,10],[246,246],[10,246]]
-    for (const other of centers) if (other !== center) vertices = clipToNearest(vertices,center,other)
-    const [x,y] = center
-    return { path: polygon(vertices), center: [x,y], fontSize: rowHeight*.34 }
+    const vertices = voronoiPolygon(centers,center,boundary)
+    const [x,y] = centroid(vertices)
+    let clearance = Infinity
+    let [a,b] = vertices[vertices.length-1]
+    for (const [c,d] of vertices) {
+      const length = Math.hypot(c-a,d-b)
+      if (length > 1e-8) clearance = Math.min(clearance,Math.abs((c-a)*(y-b)-(d-b)*(x-a))/length)
+      a = c
+      b = d
+    }
+    return { path: polygon(vertices), center: [x,y], spacingCenter: center, fontSize: Math.min(spacing*.70,clearance*1.55) }
   })
 }
 
@@ -131,7 +191,7 @@ function scatterCells(count: number, seed: number, version: LayoutVersion): Cell
       ])
     }
   }
-  if (version === 2) {
+  if (version >= 2) {
     // From a valid placement, mix short moves with jumps into open areas.
     // The reserved space includes each circle's full drift range.
     for (let attempt = 0; attempt < count*160; attempt++) {
@@ -148,33 +208,55 @@ function scatterCells(count: number, seed: number, version: LayoutVersion): Cell
   return centers.map(center => ({ center, path: circle(center,radius), fontSize: radius*.94, travel, radius }))
 }
 
-export function boardCells(layout: Layout, count: number, seed: number, version: LayoutVersion = currentLayoutVersion): Cell[] {
-  if (layout === '經典方格') return squareCells(count)
+export function boardCells({ layout, count, outline }: BoardSettings, seed: number, version: LayoutVersion = currentLayoutVersion): Cell[] {
+  if (layout === '經典方格') return squareCells(count,version)
   if (layout === '同心圓環') return ringCells(count)
-  if (layout === '蜂巢') return honeycombCells(count)
-  return layout === '隨機散佈' ? scatterCells(count,seed,version) : irregularCells(count,seed)
+  if (layout === '蜂巢') return honeycombCells(count,version)
+  if (layout === '隨機散佈') return scatterCells(count,seed,version)
+  return outline === 'circle' ? circularIrregularCells(count,seed) : irregularCells(count,seed,version)
 }
 
 export function cellPose(preset: Preset, cell: Cell, index: number, elapsed: number): Pose {
   if (!preset.motion) return still
   const speed = preset.speed ?? defaultSpeed
-  if (cell.travel) {
-    const phase = index * 2.39996, time = elapsed/1000 * (.65 + speed*.35)
-    return { ...still, dx: Math.sin(time+phase)*cell.travel, dy: Math.cos(time+phase)*cell.travel }
+  const style = motionStyleFor(preset)
+  const time = elapsed/1000 * (.65 + speed*.35)
+  if (style === 'drift') {
+    const phase = index*2.39996, travel = cell.travel ?? 0
+    return { ...still, dx: Math.sin(time+phase)*travel, dy: Math.cos(time+phase)*travel }
+  }
+  if (style === 'scale') {
+    const size = .82
+    const spreadX = .92 + .08*Math.cos(time)
+    const spreadY = .94 + .06*Math.cos(time*1.35 + Math.PI)
+    const [x,y] = cell.spacingCenter ?? cell.center
+    return { ...still, scaleX: size, scaleY: size, dx: (x-middle)*(spreadX-size), dy: (y-middle)*(spreadY-size) }
+  }
+  if (style === 'wave') {
+    const amplitude = 6
+    const turn = 2*Math.PI
+    const direction = preset.waveDirection === 'turning' ? elapsed/30000*turn : preset.waveDirection === 'horizontal' ? Math.PI/2 : 0
+    const x = Math.sin(direction), y = Math.cos(direction)
+    const across = (cell.center[0]-middle)*y - (cell.center[1]-middle)*x
+    const phase = (across/boardSize+.5)*turn
+    const offset = amplitude*Math.sin(time-phase)
+    const size = (middle-amplitude-1)/middle
+    return { ...still, scaleX: size, scaleY: size, dx: offset*x, dy: offset*y }
   }
   if (preset.layout === '同心圓環' && cell.ring === undefined) return still
   const mode = preset.direction ?? defaultDirection
   const reverse = mode === 'ccw' || (mode === 'alternating' && (cell.ring ?? 0)%2 === 1)
-  return { ...still, angle: (reverse ? -1 : 1)*elapsed/1000*(6+speed*6), scale: cell.ring === undefined ? .69 : 1 }
+  const scale = cell.rotationScale ?? 1
+  return { ...still, angle: (reverse ? -1 : 1)*elapsed/1000*(6+speed*6), scaleX: scale, scaleY: scale }
 }
 
 export function poseTransform(pose: Pose) {
-  return `translate(${pose.dx} ${pose.dy}) translate(${middle} ${middle}) rotate(${pose.angle}) scale(${pose.scale}) translate(${-middle} ${-middle})`
+  return `translate(${pose.dx} ${pose.dy}) translate(${middle} ${middle}) rotate(${pose.angle}) scale(${pose.scaleX} ${pose.scaleY}) translate(${-middle} ${-middle})`
 }
 
 export function posedCenter([x,y]: Point, pose: Pose): Point {
   const rad = pose.angle * Math.PI / 180
-  const a = (x-middle)*pose.scale, b = (y-middle)*pose.scale
+  const a = (x-middle)*pose.scaleX, b = (y-middle)*pose.scaleY
   return [middle+pose.dx+a*Math.cos(rad)-b*Math.sin(rad),middle+pose.dy+a*Math.sin(rad)+b*Math.cos(rad)]
 }
 
@@ -190,7 +272,7 @@ export function shuffledValues(count: number, seed: number) {
 export function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0]
 }
-export function sampleBoard(layout: Layout, count: number, seed?: number) {
-  const values = shuffledValues(count,seed ?? 391+count)
-  return boardCells(layout,count,seed ?? 479+count).map((cell,i)=>({...cell,value:values[i]}))
+export function sampleBoard(settings: BoardSettings, seed?: number) {
+  const values = shuffledValues(settings.count,seed ?? 391+settings.count)
+  return boardCells(settings,seed ?? 479+settings.count).map((cell,i)=>({...cell,value:values[i]}))
 }

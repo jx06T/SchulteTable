@@ -36,7 +36,7 @@ export function drawBoard(canvas: HTMLCanvasElement, cells: Cell[], preset: Pres
         const value = values[index] ?? 0
         const pose = cellPose(preset,cell,index,elapsed)
         const transform = new scope.Matrix().translate(pose.dx+middle,pose.dy+middle)
-          .rotate(pose.angle,0,0).scale(pose.scale,pose.scale).translate(-middle,-middle)
+          .rotate(pose.angle,0,0).scale(pose.scaleX,pose.scaleY).translate(-middle,-middle)
         const path = paths[index], label = labels[index]
         path.matrix.set(transform)
         const muted = preset.mark && found?.has(value) && !result && good !== value
@@ -45,7 +45,7 @@ export function drawBoard(canvas: HTMLCanvasElement, cells: Cell[], preset: Pres
           value && (value === good || (result && value === (preset.reverse ? preset.count : 1))) ? green :
           muted ? marked : background
         label.content = hidden ? '' : symbol(value,preset.letters)
-        label.fontSize = cell.fontSize*pose.scale
+        label.fontSize = cell.fontSize*Math.min(pose.scaleX,pose.scaleY)
         label.point = transform.transform(new scope.Point(cell.center)).add([0,label.fontSize*.34])
         label.opacity = muted ? .6 : 1
       })
@@ -57,7 +57,7 @@ export function drawBoard(canvas: HTMLCanvasElement, cells: Cell[], preset: Pres
 
 export function recordImage(game: Preset, seed: number, values: number[], elapsed: number, version: LayoutVersion) {
   const canvas = document.createElement('canvas')
-  const board = drawBoard(canvas,boardCells(game.layout,game.count,seed,version),game)
+  const board = drawBoard(canvas,boardCells(game,seed,version),game)
   try {
     board.update(values,elapsed,{ result:true })
     return canvas.toDataURL('image/png')

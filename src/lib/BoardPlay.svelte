@@ -13,7 +13,7 @@
   const checkpoint = untrack(() => run)
   const {seed,picks} = checkpoint
   const {values,cells} = untrack(() => ({
-    values: shuffledValues(game.count,seed), cells: boardCells(game.layout,game.count,seed,checkpoint.layoutVersion ?? 1)
+    values: shuffledValues(game.count,seed), cells: boardCells(game,seed,checkpoint.layoutVersion ?? 1)
   }))
   const blank = values.map(() => 0)
   const found = new Set(picks.filter(pick => pick.value === pick.expected).map(pick => pick.value))
