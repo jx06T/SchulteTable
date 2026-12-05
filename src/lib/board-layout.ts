@@ -1,0 +1,167 @@
+import { defaultDirection, defaultSpeed, type Layout, type Preset } from './preset-config'
+
+export const boardSize = 256
+const middle = boardSize / 2
+type Point = [number, number]
+export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number }
+export type Pose = { angle: number; dx: number; dy: number; scale: number }
+export const still: Pose = { angle: 0, dx: 0, dy: 0, scale: 1 }
+
+function randomFrom(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+const polygon = (points: Point[]) => 'M' + points.join('L') + 'Z'
+function circle([x,y]: Point, radius: number) {
+  return `M${x-radius},${y}a${radius},${radius} 0 1 0 ${radius*2},0a${radius},${radius} 0 1 0 ${-radius*2},0Z`
+}
+
+function squareCells(count: number): Cell[] {
+  const side = Math.sqrt(count), size = boardSize / side
+  return Array.from({ length: count }, (_, index) => {
+    const x = index % side * size, y = Math.floor(index / side) * size
+    return {
+      path: polygon([[x,y],[x+size,y],[x+size,y+size],[x,y+size]]),
+      center: [x+size/2,y+size/2], fontSize: Math.min(25,size*.39)
+    }
+  })
+}
+
+const ringSizes: Record<number, number[]> = {
+  13: [4,8], 25: [8,16], 37: [6,12,18], 49: [8,16,24], 61: [6,12,18,24]
+}
+function ringCells(count: number): Cell[] {
+  const rings = ringSizes[count], step = 118 / (rings.length + .6)
+  let inner = step * .6
+  const cells: Cell[] = [{ center: [middle,middle], path: circle([middle,middle],inner), fontSize: step*.54 }]
+  const polar = (angle: number, radius: number): Point => [middle+radius*Math.cos(angle),middle+radius*Math.sin(angle)]
+  rings.forEach((amount, ring) => {
+    const outer = inner + step
+    for (let index = 0; index < amount; index++) {
+      const a = index * 2*Math.PI/amount - Math.PI/2, b = a + 2*Math.PI/amount
+      cells.push({
+        path: `M${polar(a,inner)}L${polar(a,outer)}A${outer},${outer} 0 0 1 ${polar(b,outer)}L${polar(b,inner)}A${inner},${inner} 0 0 0 ${polar(a,inner)}Z`,
+        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring
+      })
+    }
+    inner = outer
+  })
+  return cells
+}
+
+function honeycombCells(count: number): Cell[] {
+  const radius = Math.round((Math.sqrt(12*count-3)-3)/6)
+  const size = 236 / (Math.sqrt(3)*(2*radius+1))
+  const cells: Cell[] = []
+  for (let q = -radius; q <= radius; q++) {
+    for (let r = Math.max(-radius,-q-radius); r <= Math.min(radius,-q+radius); r++) {
+      const x = middle + size*Math.sqrt(3)*(q+r/2), y = middle + size*1.5*r
+      const points: Point[] = Array.from({length:6}, (_,i) => [
+        x+size*Math.cos((i-.5)*Math.PI/3), y+size*Math.sin((i-.5)*Math.PI/3)
+      ])
+      cells.push({ path: polygon(points), center: [x,y], fontSize: size*.68 })
+    }
+  }
+  return cells
+}
+
+function clipToNearest(vertices: Point[], center: Point, other: Point): Point[] {
+  const dx = other[0] - center[0], dy = other[1] - center[1]
+  const c = (other[0]+center[0])*dx/2 + (other[1]+center[1])*dy/2
+  const distance = ([x,y]: Point) => x*dx + y*dy - c
+  const result: Point[] = []
+  let previous = vertices[vertices.length-1]
+  let last = distance(previous)
+  for (const vertex of vertices) {
+    const next = distance(vertex)
+    if ((next <= 0) !== (last <= 0)) {
+      const t = last/(last-next)
+      result.push([previous[0]+t*(vertex[0]-previous[0]),previous[1]+t*(vertex[1]-previous[1])])
+    }
+    if (next <= 0) result.push(vertex)
+    previous = vertex
+    last = next
+  }
+  return result
+}
+
+function irregularCells(count: number, seed: number): Cell[] {
+  const random = randomFrom(seed), rows = Math.round(Math.sqrt(count)), rowHeight = 236/rows
+  const centers: Point[] = []
+  for (let row = 0; row < rows; row++) {
+    const columns = Math.floor(count/rows) + Number(row < count % rows)
+    for (let column = 0; column < columns; column++) {
+      centers.push([10+(column+.5+(random()-.5)*.48)*236/columns,10+(row+.5+(random()-.5)*.48)*rowHeight])
+    }
+  }
+  return centers.map(center => {
+    let vertices: Point[] = [[10,10],[246,10],[246,246],[10,246]]
+    for (const other of centers) if (other !== center) vertices = clipToNearest(vertices,center,other)
+    const [x,y] = center
+    return { path: polygon(vertices), center: [x,y], fontSize: rowHeight*.34 }
+  })
+}
+
+function scatterCells(count: number, seed: number): Cell[] {
+  const random = randomFrom(seed), columns = Math.ceil(Math.sqrt(count)), step = 236/columns
+  const radius = 74/columns, travel = Math.min(3.5,radius*.25), padding = radius+travel+1
+  let centers: Point[] = []
+  for (let attempt = 0; attempt < 1600 && centers.length < count; attempt++) {
+    const x = padding+random()*(boardSize-2*padding), y = padding+random()*(boardSize-2*padding)
+    if (centers.every(([a,b]) => (x-a)**2+(y-b)**2 >= (2*padding)**2)) centers.push([x,y])
+  }
+  if (centers.length < count) {
+    const jitter = (step - 2*padding) / 3
+    centers = Array.from({ length: count }, (_, index) => [
+      10+(index%columns+.5)*step+(random()-.5)*jitter,
+      10+(Math.floor(index/columns)+.5)*step+(random()-.5)*jitter
+    ])
+  }
+  return centers.map(center => ({ center, path: circle(center,radius), fontSize: radius*.94, travel, radius }))
+}
+
+export function boardCells(layout: Layout, count: number, seed: number): Cell[] {
+  if (layout === '經典方格') return squareCells(count)
+  if (layout === '同心圓環') return ringCells(count)
+  if (layout === '蜂巢') return honeycombCells(count)
+  return layout === '隨機散佈' ? scatterCells(count,seed) : irregularCells(count,seed)
+}
+
+export function cellPose(preset: Preset, cell: Cell, index: number, elapsed: number): Pose {
+  if (!preset.motion) return still
+  const speed = preset.speed ?? defaultSpeed
+  if (cell.travel) {
+    const phase = index * 2.39996, time = elapsed/1000 * (.65 + speed*.35)
+    return { ...still, dx: Math.sin(time+phase)*cell.travel, dy: Math.cos(time+phase)*cell.travel }
+  }
+  if (preset.layout === '同心圓環' && cell.ring === undefined) return still
+  const mode = preset.direction ?? defaultDirection
+  const reverse = mode === 'ccw' || (mode === 'alternating' && (cell.ring ?? 0)%2 === 1)
+  return { ...still, angle: (reverse ? -1 : 1)*elapsed/1000*(6+speed*6), scale: cell.ring === undefined ? .69 : 1 }
+}
+
+export function poseTransform(pose: Pose) {
+  return `translate(${pose.dx} ${pose.dy}) translate(${middle} ${middle}) rotate(${pose.angle}) scale(${pose.scale}) translate(${-middle} ${-middle})`
+}
+
+export function posedCenter([x,y]: Point, pose: Pose): Point {
+  const rad = pose.angle * Math.PI / 180
+  const a = (x-middle)*pose.scale, b = (y-middle)*pose.scale
+  return [middle+pose.dx+a*Math.cos(rad)-b*Math.sin(rad),middle+pose.dy+a*Math.sin(rad)+b*Math.cos(rad)]
+}
+
+export function shuffledValues(count: number, seed: number) {
+  const random = randomFrom(seed)
+  const values = Array.from({length:count}, (_,i)=>i+1)
+  for (let i=count-1; i>0; i--) {
+    const j = Math.floor(random()*(i+1))
+    ;[values[i],values[j]] = [values[j],values[i]]
+  }
+  return values
+}
+export function sampleBoard(layout: Layout, count: number) {
+  const values = shuffledValues(count,391+count)
+  return boardCells(layout,count,479+count).map((cell,i)=>({...cell,value:values[i]}))
+}

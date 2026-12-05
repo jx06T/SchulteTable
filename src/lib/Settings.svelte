@@ -1,0 +1,114 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { slide } from 'svelte/transition'
+  import SettingsPreview from './SettingsPreview.svelte'
+  import { counts, customPresetName, defaultDirection, defaultLimit, defaultSpeed, directions, layouts, memorySeconds, rulesKey, type Preset } from './presets'
+  import { motionSpeeds, ringSpeed, speedLabel } from './preset-config'
+  import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
+  let { initial, known, onsave, onapply, oncancel }: {
+    initial: Preset
+    known: Preset[]
+    onsave: (p: Preset) => void
+    onapply: (p: Preset) => void
+    oncancel: () => void
+  } = $props()
+  let draft = $state<Preset>()
+  let name = $state('')
+  let expandMs = $state(180)
+  onMount(() => {
+    draft = { ...initial, speed:initial.speed ?? defaultSpeed, direction:initial.direction ?? defaultDirection }
+    if (initial.ratings) {
+      const scale = resolveRatings(initial.ratings)
+      draft.ratings = {tiers:scale.tiers.map(tier=>({...tier})),fallback:scale.fallback}
+    }
+    expandMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
+    if (initial.id === 'draft') name = initial.name === customPresetName ? '' : initial.name
+  })
+  let invalid = $derived(draft && draft.letters && draft.count > 26)
+  let invalidTime = $derived(draft?.countdown && (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 3600))
+  let invalidRatings = $derived(draft?.ratings && !validRatings(draft.ratings))
+  let exists = $derived(draft && !invalid && !invalidTime && !invalidRatings &&
+    known.some(p => rulesKey(p) === rulesKey(draft!)))
+  function changeLayout(layout: Preset['layout']) {
+    if (!draft || draft.layout === layout) return
+    if (draft.speed === (draft.layout === '同心圓環' ? ringSpeed : defaultSpeed)) {
+      draft.speed = layout === '同心圓環' ? ringSpeed : defaultSpeed
+    }
+    draft.layout = layout
+    if (layout !== '同心圓環' && draft.direction === 'alternating') draft.direction = defaultDirection
+    if (!counts[layout].includes(draft.count)) draft.count = counts[layout][0]
+  }
+</script>
+
+{#if draft}
+  <div class="editor">
+    <div class="section-heading"><h2>自訂設定</h2><button class="text-button" onclick={oncancel}>回到首頁</button></div>
+    <div class="editor-layout"><div class="editor-controls">
+    <fieldset><legend>棋盤版型</legend><div class="choices">
+      {#each layouts as layout}<button aria-pressed={draft.layout === layout} onclick={() => changeLayout(layout)}>{layout}</button>{/each}
+    </div></fieldset>
+    <fieldset><legend>格數</legend><div class="choices">
+      {#each counts[draft.layout] as size}<button aria-pressed={draft.count === size} onclick={() => { if (draft) draft.count = size }}>{size}</button>{/each}
+    </div></fieldset>
+    <div class="field-pair">
+      <label>符號<select bind:value={draft.letters}><option value={false}>數字</option><option value={true}>字母 A–Z</option></select></label>
+      <label>順序<select bind:value={draft.reverse}><option value={false}>升序</option><option value={true}>降序</option></select></label>
+    </div>
+    {#if invalid}<p role="alert" class="note">字母模式最多 26 格，請調低格數或改用數字。</p>{/if}
+    <div class="switch-list">
+      <label>完成標記<input type="checkbox" bind:checked={draft.mark}></label>
+      <div class="option-group">
+        <label>動態<input type="checkbox" aria-controls="motion-options" aria-expanded={draft.motion} bind:checked={draft.motion}></label>
+        {#if draft.motion}<div id="motion-options" class="sub-option" transition:slide={{duration:expandMs}}>
+          <label>速度<select bind:value={draft.speed}>{#each motionSpeeds as speed}<option value={speed}>{speedLabel(speed)}</option>{/each}</select></label>
+          {#if draft.layout !== '隨機散佈'}
+            <label>旋轉方向<select bind:value={draft.direction}>
+              <option value="cw">{directions.cw}</option><option value="ccw">{directions.ccw}</option>
+              {#if draft.layout === '同心圓環'}<option value="alternating">{directions.alternating}</option>{/if}
+            </select></label>
+          {/if}
+        </div>{/if}
+      </div>
+      <label>顯示尋找目標<input type="checkbox" bind:checked={draft.showTarget}></label>
+      <label>顯示誤點數量<input type="checkbox" bind:checked={draft.showErrors}></label>
+      <label>誤點時變色<input type="checkbox" bind:checked={draft.flashErrors}></label>
+      <div class="option-group">
+        <label>記憶預覽<input type="checkbox" aria-controls="memory-options" aria-expanded={draft.memory} bind:checked={draft.memory}></label>
+        {#if draft.memory}<div id="memory-options" class="sub-option" transition:slide={{duration:expandMs}}>
+          <label>記憶秒數<select bind:value={draft.seconds}>{#each memorySeconds as s}<option value={s}>{s} 秒</option>{/each}</select></label>
+        </div>{/if}
+      </div>
+      <div class="option-group">
+        <label>倒數限時<input type="checkbox" aria-controls="limit-options" aria-expanded={draft.countdown} bind:checked={draft.countdown}></label>
+        {#if draft.countdown}<div id="limit-options" class="sub-option" transition:slide={{duration:expandMs}}>
+          <label>限時秒數<input type="number" min="1" max="3600" step="1" bind:value={draft.limit}></label>
+          {#if invalidTime}<p class="note" role="alert">請輸入 1 至 3600 的整數秒數。</p>{/if}
+        </div>{/if}
+      </div>
+    </div>
+    <details class="rule-summary rating-settings">
+      <summary>用時評價</summary>
+      <p>預設門檻會依格數、順序、符號與動態調整。</p>
+      {#if draft.ratings}
+        {#each draft.ratings.tiers as tier, index}
+          <div class="field-pair">
+            <label>門檻 {index + 1}（秒）<input type="number" min="0.5" max="3600" step="0.5" bind:value={tier.seconds}></label>
+            <label>評價 {index + 1}<input type="text" maxlength="16" bind:value={tier.title}></label>
+          </div>
+        {/each}
+        <label class="form-label">超過最後門檻<input type="text" maxlength="16" bind:value={draft.ratings.fallback}></label>
+        <button class="text-button" onclick={() => { if (draft) draft.ratings = undefined }}>恢復預設門檻</button>
+      {:else}
+        <dl class="rating-preview">{#each ratingRows(suggestedRatings(draft)) as row}<div><dt>{row.title}</dt><dd>{row.time} 秒</dd></div>{/each}</dl>
+        <button class="text-button" onclick={() => { if (draft) draft.ratings = suggestedRatings(draft) }}>自訂評價門檻</button>
+      {/if}
+    </details>
+    {#if invalidRatings}<p class="note" role="alert">門檻須依序增加，每格以 0.5 秒為單位，並填寫各級評價。</p>{/if}
+    <label class="form-label">預設名稱<input type="text" maxlength="32" bind:value={name} placeholder="為這組設定命名"></label>
+    <div class="actions">
+      <button class="secondary" disabled={exists || invalid || invalidTime || invalidRatings || !name.trim()} onclick={() => draft && onsave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: name.trim() })}>{exists ? '已經是預設' : '儲存預設'}</button>
+      <button class="primary" disabled={invalid || invalidTime || invalidRatings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>套用設定</button>
+    </div>
+    </div><SettingsPreview preset={draft}/></div>
+  </div>
+{/if}

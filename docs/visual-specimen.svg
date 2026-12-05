@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="492" viewBox="0 0 1040 492" role="img" aria-labelledby="title desc">
+  <title id="title">Schulte Table 選局與作答的排版對照</title>
+  <desc id="desc">左側以黑字、螢光切邊色塊和模式索引構成選局海報。右側是九格多邊形棋盤，正尋找數字三，一和二已標記。</desc>
+  <style>
+    text { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; fill: #161715 }
+    .display { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; font-weight: 900 }
+    .data { font-family: "Microsoft JhengHei", Consolas, monospace; font-variant-numeric: tabular-nums }
+    .label { font-size: 16px; font-weight: 700 }
+    .rule { fill: none; stroke: #161715; stroke-width: 2; stroke-linejoin: round }
+    .digit { font-family: Arial, sans-serif; font-weight: bold; font-size: 38px; text-anchor: middle }
+  </style>
+  <rect width="1040" height="492" fill="#161715"/>
+  <g transform="translate(8 8)">
+    <rect width="505" height="476" fill="#ECEBE6"/>
+    <text x="24" y="37" class="data" font-size="19">SCHULTE TABLE</text>
+    <text x="481" y="37" class="label" text-anchor="end">本機紀錄</text>
+    <path class="rule" d="M24 52H481"/>
+    <path d="M30 105H67V83H269V97H320V134H357V181H328V227H295V258H93V237H48V206H28Z" fill="#C7F34A" stroke="#161715" stroke-width="2"/>
+    <path d="M37 111H74V90H262M35 199V210H55V231H99V251H287" fill="none" stroke="#ECEBE6" stroke-width="3"/>
+    <text x="58" y="166" class="display" font-size="77" letter-spacing="-4">舒爾特</text>
+    <text x="173" y="235" class="display" font-size="78" letter-spacing="-5">方格</text>
+    <g transform="translate(371 94)" stroke="#161715" stroke-width="2">
+      <path fill="#E5A0DB" d="M0 12L62 0L93 40L49 74L9 60Z"/>
+      <path fill="#ECEBE6" d="M9 60L49 74L62 120L15 134L0 106Z"/>
+      <path fill="#161715" d="M49 74L93 40L98 105L62 120Z"/>
+    </g>
+    <text x="24" y="294" class="label">選擇棋盤</text>
+    <path class="rule" d="M24 305H481M24 348H481M24 391H481"/>
+    <rect x="24" y="306" width="457" height="41" fill="#161715"/>
+    <text x="36" y="334" class="label" style="fill:#ECEBE6">不規則多邊形</text>
+    <text x="467" y="334" class="data" font-size="16" text-anchor="end" style="fill:#ECEBE6">9 格</text>
+    <text x="36" y="377" class="label">旋轉圓環</text>
+    <text x="467" y="377" class="data" font-size="16" text-anchor="end">25 格</text>
+    <text x="24" y="442" class="label">自訂設定</text>
+    <rect x="326" y="407" width="155" height="48" fill="#C7F34A" stroke="#161715" stroke-width="2"/>
+    <text x="403" y="437" class="label" text-anchor="middle">開始遊戲 →</text>
+  </g>
+  <g transform="translate(521 8)">
+    <rect width="511" height="476" fill="#ECEBE6"/>
+    <text x="24" y="37" class="label">不規則多邊形</text>
+    <text x="487" y="37" class="data" text-anchor="end" font-size="17">9 格</text>
+    <path class="rule" d="M24 52H487"/>
+    <rect x="24" y="70" width="117" height="52" fill="#C7F34A"/>
+    <text x="37" y="103" class="label">找</text>
+    <text x="86" y="108" class="display" font-size="39" text-anchor="middle">3</text>
+    <text x="222" y="86" class="label">時間</text><text x="222" y="113" class="data" font-size="25">00:04.8</text>
+    <text x="422" y="86" class="label">誤點</text><text x="422" y="113" class="data" font-size="25">0</text>
+    <g transform="translate(39 145)">
+      <rect x="0" y="0" width="432" height="288" fill="#ECEBE6" stroke="#161715" stroke-width="3"/>
+      <path class="rule" d="M133 0L150 99L118 181L154 288M293 0L265 84L291 201L275 288M0 93L150 99L265 84L432 107M0 175L118 181L291 201L432 190"/>
+      <g class="digit">
+        <text x="72" y="62">7</text><text x="209" y="63" style="fill:#565852">2</text><text x="350" y="62">4</text>
+        <text x="67" y="151">9</text><text x="205" y="157">5</text><text x="351" y="160" style="fill:#565852">1</text>
+        <text x="67" y="247">3</text><text x="209" y="255">8</text><text x="351" y="258">6</text>
+      </g>
+      <path d="M146 11h16M284 101h16" stroke="#565852" stroke-width="3"/>
+    </g>
+    <text x="39" y="459" font-size="15">已找到 2 / 9</text>
+  </g>
+</svg>

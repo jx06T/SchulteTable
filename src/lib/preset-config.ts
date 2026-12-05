@@ -1,0 +1,65 @@
+import type { RatingScale } from './ratings'
+
+export const layoutCodes = { g: '經典方格', r: '同心圓環', h: '蜂巢', p: '不規則多邊形', s: '隨機散佈' } as const
+export type Layout = typeof layoutCodes[keyof typeof layoutCodes]
+export const layouts = Object.values(layoutCodes)
+
+export const playFlags = [
+  'letters', 'reverse', 'mark', 'motion', 'memory', 'showTarget', 'showErrors', 'flashErrors', 'countdown'
+] as const
+
+export interface Preset extends Record<typeof playFlags[number], boolean> {
+  id: string
+  name: string
+  layout: Layout
+  count: number
+  limit: number
+  seconds: number
+  ratings?: RatingScale
+  speed?: number
+  direction?: RotationDirection
+}
+export const directions = { cw: '順時針', ccw: '逆時針', alternating: '各圈交錯' } as const
+export type RotationDirection = keyof typeof directions
+export const defaultSpeed = 3
+export const ringSpeed = 2
+export const motionSpeeds = [0, 1, 2, 3, 4, 5]
+export function speedLabel(speed: number) {
+  return (speed === 0 ? '0.5' : String(speed)) + ' / 5'
+}
+export const defaultDirection: RotationDirection = 'cw'
+
+export const counts: Record<Layout, number[]> = {
+  經典方格: [9, 16, 25, 36, 49],
+  同心圓環: [13, 25, 37, 49, 61],
+  蜂巢: [7, 19, 37, 61],
+  不規則多邊形: [12, 20, 25, 30, 36, 42, 50],
+  隨機散佈: [9, 16, 25, 36, 49]
+}
+export const memorySeconds = [3, 5, 10]
+export const defaultMemorySeconds = 5
+export const defaultLimit = 60
+export const displayDefaults = { showTarget: true, showErrors: true, flashErrors: true, countdown: false, limit: defaultLimit }
+const base: Preset = {
+  ...displayDefaults, id: 'grid', name: '經典方格', layout: '經典方格', count: 25,
+  letters: false, reverse: false, mark: true, motion: false, memory: false, seconds: defaultMemorySeconds
+}
+export const officialPresets = {
+  g: { ...base, mark: false, showTarget: false, showErrors: false },
+  r: { ...base, id: 'rings', name: '旋轉圓環', layout: '同心圓環', motion: true, speed: ringSpeed },
+  h: { ...base, id: 'hex', name: '蜂巢排列', layout: '蜂巢', count: 19 },
+  p: { ...base, id: 'poly', name: '不規則多邊形', layout: '不規則多邊形' },
+  s: { ...base, id: 'scatter', name: '隨機散佈', layout: '隨機散佈' }
+} satisfies Record<keyof typeof layoutCodes, Preset>
+
+export const builtins: Preset[] = Object.values(officialPresets)
+export const customPresetName = '自訂棋盤'
+
+export function validPlaySettings(preset: Preset) {
+  return layouts.includes(preset.layout) && counts[preset.layout].includes(preset.count)
+    && (!preset.letters || preset.count <= 26) && memorySeconds.includes(preset.seconds)
+    && Number.isInteger(preset.limit) && preset.limit >= 1 && preset.limit <= 3600
+    && playFlags.every(flag => typeof preset[flag] === 'boolean')
+    && (preset.speed === undefined || motionSpeeds.includes(preset.speed))
+    && (preset.direction === undefined || Object.hasOwn(directions, preset.direction))
+}
