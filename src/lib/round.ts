@@ -1,4 +1,5 @@
 import { validPlaySettings, type Preset } from './preset-config'
+import { rulesKey } from './preset-codec'
 import type { LayoutVersion } from './board-layout'
 export interface CompletedRound {
   id: string
@@ -39,6 +40,21 @@ export interface RoundPreview {
   errors?: number
   record?: CompletedRound
 }
+
+export function compareRoundTimes(result: RoundPreview, rounds: readonly CompletedRound[]) {
+  const key = rulesKey(result.game)
+  const cutoff = result.record?.completedAt ?? Infinity
+  let previous: CompletedRound | undefined
+  let best = result.record
+
+  for (const round of rounds) {
+    if (rulesKey(round.game) !== key) continue
+    if (round.completedAt < cutoff && (!previous || round.completedAt > previous.completedAt)) previous = round
+    if (!best || round.elapsed < best.elapsed) best = round
+  }
+  return { previous, best }
+}
+
 export function clock(ms: number) {
   const tenths = Math.floor(ms/100)
   return String(Math.floor(tenths/600)).padStart(2,'0') + ':' + String(Math.floor(tenths/10)%60).padStart(2,'0') + '.' + tenths%10

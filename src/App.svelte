@@ -8,7 +8,7 @@
   import Result from './lib/Result.svelte'
   import Icon from './lib/Icon.svelte'
   import SiteFooter from './lib/SiteFooter.svelte'
-  import { playHash, readyHash, readSettings } from './lib/share-settings'
+  import { editHash, playHash, readyHash, readSettings } from './lib/share-settings'
   import { clearActiveRound, createActiveRound, readActiveRound, saveActiveRound, type ActiveRound } from './lib/active-round'
   import { clock, readRounds, roundPrefix, type CompletedRound, type RoundPreview } from './lib/round'
   import { builtins, range, readPresets, removeSavedPreset, rulesKey, storagePrefix, type Preset } from './lib/presets'
@@ -18,17 +18,22 @@
   let saved = $state<Preset[]>([])
   const lastConfigKey = 'schulte:last-config'
   let lastConfig = $state<Preset | null>(null)
+  let presetName = $state('')
+  let presetNameDialog = $state<HTMLDialogElement>()
   let pendingRemoval = $state<Preset | null>(null)
   let rounds = $state<CompletedRound[]>([])
-  let current = $state<Preset>({ ...builtins[0] })
+  let selectedId = $state(builtins[0].id)
   let game = $state<Preset>({ ...builtins[0] })
   let notice = $state('')
   const icons: Record<Preset['layout'], string> = { 經典方格: '▦', 同心圓環: '◎', 蜂巢: '⬡', 不規則多邊形: '⬠', 隨機散佈: '◌' }
   let ready = $state<Preset | null>(null)
+  let editSource = $state<Preset | null>(null)
+  let editorDraft = $state<Preset | null>(null)
   let result = $state<RoundPreview | null>(null)
   let activeRound = $state.raw<ActiveRound | null>(null)
   let returnFromReady: 'home' | 'edit' = 'home'
   let known = $derived([...builtins, ...saved])
+  let current = $derived(known.find(p => p.id === selectedId) ?? (lastConfig?.id === selectedId ? lastConfig : builtins[0]))
   let added = $derived(!!ready && known.some(p => rulesKey(p) === rulesKey(ready!)))
   function readPage(): Page {
     const hash = location.hash.slice(1).split('?')[0]
@@ -45,6 +50,7 @@
       page = readPage()
       if (page !== 'home') pendingRemoval = null
       if (page === 'ready') ready = readSettings(location.hash)
+      editSource = page === 'edit' ? readSettings(location.hash) : null
       if (page === 'play') {
         const preset = readSettings(location.hash)
         if (preset) openPlay(preset, true)
@@ -66,7 +72,7 @@
     location.hash = next
   }
   function choose(p: Preset) {
-    current = { ...p }
+    selectedId = p.id
     notice = ''
   }
   function save(p: Preset, stay = false) {
@@ -79,10 +85,21 @@
       const preset = { ...p, id: 'rules-' + encodeURIComponent(rulesKey(p)) }
       localStorage.setItem(storagePrefix + preset.id, JSON.stringify(preset))
       saved = [...saved, preset]
-      current = preset
+      selectedId = preset.id
       notice = '已儲存在這台裝置。'
       if (!stay) go('home')
     } catch { notice = '無法寫入本機儲存空間，可先套用設定。' }
+  }
+  function openPresetName() {
+    presetName = ''
+    presetNameDialog?.showModal()
+  }
+  function savePreviousPreset(event: SubmitEvent, previous: Preset) {
+    event.preventDefault()
+    const name = presetName.trim()
+    if (!name) return
+    presetNameDialog?.close()
+    save({ ...previous, name }, true)
   }
   function removePreset() {
     const preset = pendingRemoval
@@ -90,22 +107,30 @@
     try {
       removeSavedPreset(preset)
       saved = readPresets()
-      if (current.id === preset.id) choose(builtins[0])
+      if (selectedId === preset.id) choose(builtins[0])
       notice = '已移除「' + preset.name + '」。'
     } catch { notice = '無法移除本機預設。' }
     pendingRemoval = null
   }
   function confirm(p: Preset) {
     returnFromReady = page === 'edit' ? 'edit' : 'home'
-    current = { ...p }
+    if (page === 'edit') editorDraft = p
     notice = ''
     location.hash = readyHash(p)
+  }
+  function cancelEdit() {
+    if (editSource) location.hash = readyHash(editSource)
+    else go('home')
   }
   function openPlay(p: Preset, resume: boolean) {
     const hash = playHash(p)
     game = { ...p }
     if (resume && activeRound?.hash === hash) return
     lastConfig = { ...p, id:'recent' }
+    if (!resume) {
+      const key = rulesKey(p)
+      if (rulesKey(current) !== key) selectedId = known.find(preset => rulesKey(preset) === key)?.id ?? lastConfig.id
+    }
     try { localStorage.setItem(lastConfigKey,hash) } catch { /* Continue with the in-memory configuration. */ }
     result = null
     notice = ''
@@ -157,8 +182,8 @@
       </section>
       <div class="selection">
         <section class="preset-panel">
-          <div class="section-heading"><h2>選擇棋盤</h2><button class="text-button" onclick={() => { notice = ''; go('edit') }}>＋ 自訂設定</button></div>
-          {#each [...builtins, ...saved, ...(current.id === 'draft' ? [current] : [])] as p (p.id)}
+          <div class="section-heading"><h2>選擇棋盤</h2><button class="text-button" onclick={() => { notice = ''; editorDraft = null; go('edit') }}>＋ 自訂設定</button></div>
+          {#each known as p (p.id)}
             <div class="preset-row">
             <button class="preset" aria-pressed={current.id === p.id} onclick={() => choose(p)}>
               <span class="preset-badge">{builtins.some(preset => preset.id === p.id) ? '官方' : '自訂'}</span>
@@ -176,8 +201,18 @@
               <button class="preset" aria-pressed={current.id === previous.id} onclick={() => choose(previous)}>
                 <strong>上一輪配置 <small>{previous.name}</small></strong><span class="quantity">{previous.count} 格</span>
               </button>
-              <button class="text-button preset-meta" disabled={alreadySaved} onclick={() => save(previous)}>{alreadySaved ? '已是預設' : '加入預設'}</button>
+              <button class="text-button preset-meta" aria-haspopup="dialog" disabled={alreadySaved} onclick={openPresetName}>{alreadySaved ? '已是預設' : '加入預設'}</button>
             </div>
+            <dialog class="confirm-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
+              <h2 id="preset-name-title">加入預設</h2>
+              <form onsubmit={event => savePreviousPreset(event, previous)}>
+                <label class="form-label">預設名稱<input type="text" maxlength="32" required bind:value={presetName} placeholder="為這組設定命名"></label>
+                <div class="actions">
+                  <button class="secondary" type="button" onclick={() => presetNameDialog?.close()}>取消</button>
+                  <button class="primary" type="submit" disabled={!presetName.trim()}>儲存預設</button>
+                </div>
+              </form>
+            </dialog>
           {/if}
         </section>
         <section class="preview-panel">
@@ -191,11 +226,15 @@
         <ConfirmDialog title="移除自訂預設？" confirmText="移除預設" onconfirm={removePreset} oncancel={() => pendingRemoval = null}>將從這台裝置移除「{pendingRemoval.name}」。</ConfirmDialog>
       {/if}
     {:else if page === 'edit'}
-      <section class="interior wide"><Settings initial={current} {known} onsave={save} onapply={confirm} oncancel={() => go('home')}/></section>
+      <section class="interior wide">
+        {#key editSource}
+          <Settings initial={editSource ?? editorDraft ?? current} fromReady={!!editSource} {known} onsave={save} onapply={confirm} oncancel={cancelEdit}/>
+        {/key}
+      </section>
     {:else if page === 'ready'}
       {#if ready}
         {#key readyHash(ready)}
-          <Ready preset={ready} {added} onadd={() => ready && save(ready,true)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)}/>
+          <Ready preset={ready} {added} onadd={() => ready && save(ready,true)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)} onedit={() => { if (ready) location.hash = editHash(ready) }}/>
         {/key}
       {:else}
         <section class="interior"><h1>設定連結無法讀取</h1><p class="note">請選擇棋盤，或重新複製完整連結。</p><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
@@ -210,7 +249,7 @@
       {/if}
     {:else if page === 'result'}
       {#if result}
-        <Result {result} onrestart={() => start(game)} onhome={() => go('home')} onhistory={() => go('history')}/>
+        <Result {result} {rounds} onrestart={() => start(game)} onhome={() => go('home')} onhistory={() => go('history')}/>
       {:else}
         <section class="interior"><h1>尚無本局結果</h1><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
       {/if}

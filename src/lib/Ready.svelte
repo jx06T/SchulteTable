@@ -8,7 +8,9 @@
   import { randomSeed } from './board-layout'
   import { download, imageDataUrl } from './images'
   import { worksheetImage, worksheetPdf } from './worksheet-files'
-  let { preset, added, onadd, onstart, onback }: {preset: Preset; added:boolean; onadd:()=>void; onstart:()=>void; onback:()=>void} = $props()
+  let { preset, added, onadd, onstart, onback, onedit }: {
+    preset: Preset; added: boolean; onadd: () => void; onstart: () => void; onback: () => void; onedit: () => void
+  } = $props()
   let message = $state('')
   let manualUrl = $state('')
   let seed = $state(randomSeed())
@@ -78,7 +80,11 @@
       <div><dt>關閉</dt><dd>{feedbackOptions.filter(option => !option.enabled).map(option => option.label).join('、') || '無'}</dd></div>
     </dl>
   </details>
-    <div class="minor-tools"><button class="text-button" onclick={copy}>複製設定連結</button><button class="text-button" disabled={added} onclick={onadd}>{added ? '已經是預設' : '加入預設'}</button></div>
+    <div class="minor-tools">
+      <button class="text-button" onclick={onedit}>修改設定</button>
+      <button class="text-button" onclick={copy}>複製設定連結</button>
+      <button class="text-button" disabled={added} onclick={onadd}>{added ? '已經是預設' : '加入預設'}</button>
+    </div>
     <details class="rule-summary"><summary>匯出棋盤</summary>
       <div class="minor-tools export-actions" aria-busy={exporting}>
         <button class="secondary" disabled={exporting} onclick={reroll}>重新生成</button>

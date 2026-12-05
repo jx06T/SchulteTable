@@ -1,18 +1,21 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { clock, type RoundPreview } from './round'
+  import { clock, compareRoundTimes, type CompletedRound, type RoundPreview } from './round'
   import { range } from './presets'
   import { download, imageDataUrl } from './images'
   import { resultImage } from './result-image'
   import { gameUrl } from './share-settings'
   import { ratingFor } from './ratings'
-  let { result, onhome, onrestart, onhistory }: { result: RoundPreview; onhome: () => void; onrestart: () => void; onhistory: () => void } = $props()
+  let { result, rounds, onhome, onrestart, onhistory }: {
+    result: RoundPreview; rounds: readonly CompletedRound[]; onhome: () => void; onrestart: () => void; onhistory: () => void
+  } = $props()
   let file = $state<File>()
   let imageUrl = $state('')
   let message = $state('')
   let canShare = $state(false)
   let manualUrl = $state('')
   let title = $derived(result.abandoned ? '下次再戰' : result.record ? ratingFor(result.elapsed,result.game.ratings) : result.expired ? '時間到' : '結果預覽')
+  let { previous, best } = $derived(compareRoundTimes(result,rounds))
   onMount(() => {
     let disposed = false
     async function prepare() {
@@ -79,6 +82,21 @@
     <button class="secondary" onclick={onhome}>回到首頁</button>
     <button class="primary" onclick={onrestart}>重新開始</button>
   </div>
+  {#if best}
+    <section class="round-comparison">
+      <h2>同設定成績</h2>
+      <dl>
+        <div>
+          <dt>上一局</dt>
+          <dd>{#if previous}<strong>{clock(previous.elapsed)}</strong>{:else}尚無紀錄{/if}</dd>
+        </div>
+        <div>
+          <dt>最佳成績{#if best.id === result.record?.id}（本局）{/if}</dt>
+          <dd><strong>{clock(best.elapsed)}</strong></dd>
+        </div>
+      </dl>
+    </section>
+  {/if}
   {#if message}<p role="status">{message}</p>{/if}
   {#if manualUrl}<input type="text" readonly value={manualUrl} aria-label="遊戲連結" onfocus={event => event.currentTarget.select()}/>{/if}
   {#if !result.record}<p class="note">{result.abandoned ? '放棄的對局不會列入歷史紀錄。' : '限時內未完成的對局不會列入歷史紀錄。'}</p>{/if}

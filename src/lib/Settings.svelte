@@ -5,8 +5,9 @@
   import { counts, customPresetName, defaultDirection, defaultLimit, defaultSpeed, directions, layouts, memorySeconds, rulesKey, type Preset } from './presets'
   import { motionSpeeds, ringSpeed, speedLabel } from './preset-config'
   import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
-  let { initial, known, onsave, onapply, oncancel }: {
+  let { initial, fromReady, known, onsave, onapply, oncancel }: {
     initial: Preset
+    fromReady: boolean
     known: Preset[]
     onsave: (p: Preset) => void
     onapply: (p: Preset) => void
@@ -22,7 +23,7 @@
       draft.ratings = {tiers:scale.tiers.map(tier=>({...tier})),fallback:scale.fallback}
     }
     expandMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
-    if (initial.id === 'draft') name = initial.name === customPresetName ? '' : initial.name
+    if (initial.id === 'draft' || fromReady) name = initial.name === customPresetName ? '' : initial.name
   })
   let invalid = $derived(draft && draft.letters && draft.count > 26)
   let invalidTime = $derived(draft?.countdown && (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 3600))
@@ -42,7 +43,7 @@
 
 {#if draft}
   <div class="editor">
-    <div class="section-heading"><h2>自訂設定</h2><button class="text-button" onclick={oncancel}>回到首頁</button></div>
+    <div class="section-heading"><h2>自訂設定</h2><button class="text-button" onclick={oncancel}>{fromReady ? '返回開局確認' : '回到首頁'}</button></div>
     <div class="editor-layout"><div class="editor-controls">
     <fieldset><legend>棋盤版型</legend><div class="choices">
       {#each layouts as layout}<button aria-pressed={draft.layout === layout} onclick={() => changeLayout(layout)}>{layout}</button>{/each}
