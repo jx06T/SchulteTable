@@ -47,7 +47,7 @@ const base: Preset = {
 }
 export const officialPresets = {
   g: base,
-  r: { ...base, id: 'rings', name: '旋轉圓環', layout: '同心圓環', motion: true, speed: ringSpeed },
+  r: { ...base, id: 'rings', name: '旋轉圓環', layout: '同心圓環', motion: true, speed: ringSpeed, direction: 'alternating' },
   h: { ...base, id: 'hex', name: '蜂巢排列', layout: '蜂巢', count: 19 },
   p: { ...base, id: 'poly', name: '不規則多邊形', layout: '不規則多邊形' },
   s: { ...base, id: 'scatter', name: '隨機散佈', layout: '隨機散佈', motion: true }
