@@ -73,7 +73,6 @@ h1,h2,strong { font-weight: 850 }
 .start .inline-icon { flex:none }
 .glyph .inline-icon { display:block; width:24px; height:24px; margin:auto }
 .recent-row .preset small { font-size:12px; font-weight:500 }
-.recent-row .preset-meta { flex-basis:5rem; text-decoration:none }
 .shell { display:flex; flex-direction:column; min-height:100vh; min-height:100svh }
 .site-footer { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; margin-top:auto; padding-top:42px; color:var(--color-muted); font-size:14px }
 .site-footer a { text-decoration:underline; text-underline-offset:4px }

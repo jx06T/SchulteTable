@@ -201,7 +201,9 @@
               <button class="preset" aria-pressed={current.id === previous.id} onclick={() => choose(previous)}>
                 <strong>上一輪配置 <small>{previous.name}</small></strong><span class="quantity">{previous.count} 格</span>
               </button>
-              <button class="text-button preset-meta" aria-haspopup="dialog" disabled={alreadySaved} onclick={openPresetName}>{alreadySaved ? '已是預設' : '加入預設'}</button>
+              {#if !alreadySaved}
+                <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={openPresetName}>加入</button>
+              {/if}
             </div>
             <dialog class="confirm-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
               <h2 id="preset-name-title">加入預設</h2>
