@@ -11,9 +11,12 @@ export function playHash(preset: Preset) {
   return playPrefix + encodePreset(preset)
 }
 export function gameUrl(preset: Preset, page: 'ready' | 'play' = 'ready') {
-  return new URL(page === 'play' ? playHash(preset) : readyHash(preset), location.href).href
+  return new URL('/' + (page === 'play' ? playHash(preset) : readyHash(preset)), location.origin).href
 }
 export function readSettings(hash: string): Preset | null {
   const prefix = [readyPrefix,playPrefix].find(candidate => hash.startsWith(candidate))
   return prefix ? decodePreset(new URLSearchParams(hash.slice(prefix.length))) : null
+}
+export function batchUrl(preset: Preset) {
+  return '/worksheets/' + readyHash(preset)
 }

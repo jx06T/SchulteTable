@@ -1,8 +1,10 @@
 import { validPlaySettings, type Preset } from './preset-config'
+import type { LayoutVersion } from './board-layout'
 export interface CompletedRound {
   id: string
   version: 1
   seed: number
+  layoutVersion?: LayoutVersion
   completedAt: number
   elapsed: number
   game: Preset
@@ -19,6 +21,7 @@ export function readRounds(): CompletedRound[] {
       if (r?.version === 1 && key === roundPrefix + r.id && Number.isFinite(r.completedAt)
         && Number.isFinite(r.elapsed) && r.elapsed >= 0 && validPlaySettings(r.game)
         && Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 0xffffffff
+        && (r.layoutVersion === undefined || r.layoutVersion === 1 || r.layoutVersion === 2)
         && Array.isArray(r.values) && r.values.length === r.game.count && new Set(r.values).size === r.game.count
         && r.values.every((v: number) => Number.isInteger(v) && v>=1 && v<=r.game.count)
         && Array.isArray(r.picks) && r.picks.every((p: CompletedRound['picks'][number]) => p && Number.isFinite(p.ms) && Number.isInteger(p.value) && Number.isInteger(p.expected))) items.push(r)

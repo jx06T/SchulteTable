@@ -42,14 +42,15 @@ export const defaultLimit = 60
 export const displayDefaults = { showTarget: true, showErrors: true, flashErrors: true, countdown: false, limit: defaultLimit }
 const base: Preset = {
   ...displayDefaults, id: 'grid', name: '經典方格', layout: '經典方格', count: 25,
-  letters: false, reverse: false, mark: true, motion: false, memory: false, seconds: defaultMemorySeconds
+  letters: false, reverse: false, mark: false, showTarget: false, showErrors: false,
+  motion: false, memory: false, seconds: defaultMemorySeconds
 }
 export const officialPresets = {
-  g: { ...base, mark: false, showTarget: false, showErrors: false },
+  g: base,
   r: { ...base, id: 'rings', name: '旋轉圓環', layout: '同心圓環', motion: true, speed: ringSpeed },
   h: { ...base, id: 'hex', name: '蜂巢排列', layout: '蜂巢', count: 19 },
   p: { ...base, id: 'poly', name: '不規則多邊形', layout: '不規則多邊形' },
-  s: { ...base, id: 'scatter', name: '隨機散佈', layout: '隨機散佈' }
+  s: { ...base, id: 'scatter', name: '隨機散佈', layout: '隨機散佈', motion: true }
 } satisfies Record<keyof typeof layoutCodes, Preset>
 
 export const builtins: Preset[] = Object.values(officialPresets)

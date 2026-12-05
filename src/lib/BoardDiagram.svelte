@@ -2,8 +2,8 @@
   import type { Preset } from './presets'
   import { cellPose, posedCenter, poseTransform, sampleBoard, still } from './board-layout'
   import { symbol } from './presets'
-  let { preset, flash = false, animate = false }: { preset: Preset; flash?: boolean; animate?: boolean } = $props()
-  let cells = $derived(sampleBoard(preset.layout, preset.count))
+  let { preset, seed, flash = false, animate = false }: { preset: Preset; seed?: number; flash?: boolean; animate?: boolean } = $props()
+  let cells = $derived(sampleBoard(preset.layout, preset.count, seed))
   let time = $state(0)
   $effect(() => {
     if (!animate || !preset.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return

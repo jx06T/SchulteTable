@@ -6,6 +6,8 @@
   import BoardPlay from './lib/BoardPlay.svelte'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
   import Result from './lib/Result.svelte'
+  import Icon from './lib/Icon.svelte'
+  import SiteFooter from './lib/SiteFooter.svelte'
   import { playHash, readyHash, readSettings } from './lib/share-settings'
   import { clearActiveRound, createActiveRound, readActiveRound, saveActiveRound, type ActiveRound } from './lib/active-round'
   import { clock, readRounds, roundPrefix, type CompletedRound, type RoundPreview } from './lib/round'
@@ -14,6 +16,8 @@
   type Page = 'home' | 'edit' | 'ready' | 'play' | 'result' | 'history'
   let page = $state<Page>('home')
   let saved = $state<Preset[]>([])
+  const lastConfigKey = 'schulte:last-config'
+  let lastConfig = $state<Preset | null>(null)
   let pendingRemoval = $state<Preset | null>(null)
   let rounds = $state<CompletedRound[]>([])
   let current = $state<Preset>({ ...builtins[0] })
@@ -32,6 +36,10 @@
   }
   onMount(() => {
     try { saved = readPresets() } catch { notice = '無法讀取本機預設，仍可使用內建棋盤。' }
+    try {
+      const last = readSettings(localStorage.getItem(lastConfigKey) ?? '')
+      if (last) lastConfig = { ...last, id:'recent' }
+    } catch { /* The game is available without a prior configuration. */ }
     try { rounds = readRounds() } catch { notice = '歷史紀錄目前無法讀取。' }
     const sync = () => {
       page = readPage()
@@ -97,6 +105,8 @@
     const hash = playHash(p)
     game = { ...p }
     if (resume && activeRound?.hash === hash) return
+    lastConfig = { ...p, id:'recent' }
+    try { localStorage.setItem(lastConfigKey,hash) } catch { /* Continue with the in-memory configuration. */ }
     result = null
     notice = ''
     activeRound = (resume ? readActiveRound(hash,p) : null) ?? createActiveRound(hash)
@@ -126,7 +136,7 @@
     game = {...record.game}
     result = { game, record, elapsed:record.elapsed, expired:false,
       errors:record.picks.filter(pick => pick.value !== pick.expected).length,
-      image:recordImage(game,record.seed,record.values,record.elapsed) }
+      image:recordImage(game,record.seed,record.values,record.elapsed,record.layoutVersion ?? 1) }
     go('result')
   }
 </script>
@@ -136,7 +146,7 @@
     <a class="brand" href="#home" aria-label="Schulte Table 首頁"><i aria-hidden="true"></i>Schulte Table</a>
     <nav aria-label="主選單">
       <a href="#home" aria-current={page !== 'history' ? 'page' : undefined}>開始遊戲</a>
-      <a href="#history" aria-current={page === 'history' ? 'page' : undefined}>歷史紀錄</a>
+      <a href="#history" aria-current={page === 'history' ? 'page' : undefined}>查看歷史紀錄</a>
     </nav>
   </header>
   <main>
@@ -152,19 +162,29 @@
             <div class="preset-row">
             <button class="preset" aria-pressed={current.id === p.id} onclick={() => choose(p)}>
               <span class="preset-badge">{builtins.some(preset => preset.id === p.id) ? '官方' : '自訂'}</span>
-              <span class="glyph" aria-hidden="true">{icons[p.layout]}</span><strong>{p.name}</strong><span class="quantity">{p.count} 格</span>
+              <span class="glyph" aria-hidden="true">{#if p.layout === '隨機散佈'}<Icon name="scatter"/>{:else}{icons[p.layout]}{/if}</span><strong>{p.name}</strong><span class="quantity">{p.count} 格</span>
             </button>
             {#if saved.some(preset => preset.id === p.id)}
               <button class="text-button preset-meta" aria-label={'移除預設「' + p.name + '」'} onclick={() => pendingRemoval = p}>移除</button>
             {/if}
             </div>
           {/each}
+          {#if lastConfig}
+            {@const previous = lastConfig}
+            {@const alreadySaved = known.some(p=>rulesKey(p)===rulesKey(previous))}
+            <div class="preset-row recent-row">
+              <button class="preset" aria-pressed={current.id === previous.id} onclick={() => choose(previous)}>
+                <strong>上一輪配置 <small>{previous.name}</small></strong><span class="quantity">{previous.count} 格</span>
+              </button>
+              <button class="text-button preset-meta" disabled={alreadySaved} onclick={() => save(previous)}>{alreadySaved ? '已是預設' : '加入預設'}</button>
+            </div>
+          {/if}
         </section>
         <section class="preview-panel">
           <div class="preview-heading"><h2>棋盤預覽</h2><span>{current.name}</span></div>
           <div class="sample-image home-sample"><BoardDiagram preset={current}/></div>
           <p class="summary">{current.count} 格　·　{range(current).join(' → ')}　·　{current.motion ? '動態' : '靜止'}{current.countdown ? '　·　限時 ' + current.limit + ' 秒' : ''}{current.memory ? '　·　記憶 ' + current.seconds + ' 秒' : ''}</p>
-          <button class="primary start" onclick={() => confirm(current)}>確認棋盤 <span aria-hidden="true">↗</span></button>
+          <button class="primary start" onclick={() => confirm(current)}>確認棋盤 <Icon name="arrow"/></button>
         </section>
       </div>
       {#if pendingRemoval}
@@ -174,7 +194,9 @@
       <section class="interior wide"><Settings initial={current} {known} onsave={save} onapply={confirm} oncancel={() => go('home')}/></section>
     {:else if page === 'ready'}
       {#if ready}
-        <Ready preset={ready} {added} onadd={() => ready && save(ready,true)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)}/>
+        {#key readyHash(ready)}
+          <Ready preset={ready} {added} onadd={() => ready && save(ready,true)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)}/>
+        {/key}
       {:else}
         <section class="interior"><h1>設定連結無法讀取</h1><p class="note">請選擇棋盤，或重新複製完整連結。</p><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
       {/if}
@@ -209,4 +231,5 @@
     {/if}
     {#if notice}<p role="status" class="notice">{notice}</p>{/if}
   </main>
+  <SiteFooter/>
 </div>

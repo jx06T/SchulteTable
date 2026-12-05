@@ -2,29 +2,37 @@
   import { onMount } from 'svelte'
   import { clock, type RoundPreview } from './round'
   import { range } from './presets'
-  import { pngFile, download } from './images'
+  import { download } from './images'
+  import { resultImage } from './result-image'
   import { gameUrl } from './share-settings'
   import { ratingFor } from './ratings'
   let { result, onhome, onrestart, onhistory }: { result: RoundPreview; onhome: () => void; onrestart: () => void; onhistory: () => void } = $props()
-  let card: HTMLElement
   let file = $state<File>()
+  let imageUrl = $state('')
   let message = $state('')
   let canShare = $state(false)
   let manualUrl = $state('')
   let title = $derived(result.abandoned ? '下次再戰' : result.record ? ratingFor(result.elapsed,result.game.ratings) : result.expired ? '時間到' : '結果預覽')
   onMount(() => {
+    let disposed = false
     async function prepare() {
       try {
-        await card.querySelector('img')?.decode()
-        file = await pngFile(card,'Schulte-本局結果')
-        canShare = !!navigator.canShare?.({files:[file]})
+        const output = await resultImage(result,title)
+        if (disposed) return
+        file = output
+        imageUrl = URL.createObjectURL(output)
+        canShare = !!navigator.canShare?.({files:[output],url:gameUrl(result.game)})
       } catch { message = '此瀏覽器無法產生分享圖。' }
     }
     void prepare()
+    return () => {
+      disposed = true
+      if (imageUrl) URL.revokeObjectURL(imageUrl)
+    }
   })
   async function share() {
     if (!file) return
-    try { await navigator.share({files:[file], title:'Schulte Table · 本局結果'}) }
+    try { await navigator.share({files:[file], url:gameUrl(result.game), title:'Schulte Table · 本局結果'}) }
     catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) message = '分享未完成，可以下載分享圖。' }
   }
   async function shareGame() {
@@ -40,7 +48,14 @@
   }
 </script>
 <section class="interior result-page">
-  <article class="share-card" bind:this={card}>
+  {#if imageUrl}
+    <article>
+      <h1 class="sr-only">{title}</h1>
+      <img class="share-image" src={imageUrl} alt={'Schulte Table · '+title+' · '+clock(result.elapsed)} width="900" height="1200">
+    </article>
+    <p class="note hold-to-save">長按圖片即可儲存。</p>
+  {:else}
+  <article class="share-card">
     <header><strong>Schulte Table</strong><span>{result.abandoned ? '已放棄' : result.record ? '已完成' : '未完成'}</span></header>
     <div class="card-body">
       <div class="board-photo">{#if result.image}<img src={result.image} alt="本局結束時的棋盤"/>{:else}<small>棋盤擷取失敗</small>{/if}</div>
@@ -55,13 +70,14 @@
       {#if !result.record && result.found !== undefined}<span>完成 {result.found} / {result.game.count} 格</span>{/if}
     </footer>
   </article>
+  {/if}
   <div class="result-actions">
     {#if canShare}<button class="primary" onclick={share}>分享結果</button>{/if}
     <button class="secondary" disabled={!file} onclick={() => file && download(file)}>下載分享圖</button>
     <button class="secondary" onclick={shareGame}>分享遊戲</button>
   </div>
   <div class="result-actions">
-    <button class="secondary" onclick={onhistory}>歷史紀錄</button>
+    <button class="secondary" onclick={onhistory}>查看歷史紀錄</button>
     <button class="secondary" onclick={onhome}>回到首頁</button>
     <button class="primary" onclick={onrestart}>重新開始</button>
   </div>

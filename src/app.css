@@ -70,7 +70,23 @@ h1,h2,strong { font-weight: 850 }
 .secondary { background: var(--color-paper) }
 .primary:hover:not(:disabled),.secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-ink) }
 .start { width: 100%; justify-content: space-between; font-size: 18px }
-.start span { font: 26px/1 Arial,sans-serif }
+.start .inline-icon { flex:none }
+.glyph .inline-icon { display:block; width:24px; height:24px; margin:auto }
+.recent-row .preset small { font-size:12px; font-weight:500 }
+.recent-row .preset-meta { flex-basis:5rem; text-decoration:none }
+.shell { display:flex; flex-direction:column; min-height:100vh; min-height:100svh }
+.site-footer { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; margin-top:auto; padding-top:42px; color:var(--color-muted); font-size:14px }
+.site-footer a { text-decoration:underline; text-underline-offset:4px }
+.site-footer span { margin-inline-start:auto }
+.about-content { width:100%; line-height:1.7 }
+.about-content section { margin:24px 0 }
+.about-content h2 { font-size:23px; margin-bottom:6px }
+.about-content ul { list-style:disc; margin-block-start:8px; padding-inline-start:1.4em }
+.about-content li + li { margin-block-start:4px }
+.about-content p a { text-decoration:underline; text-underline-offset:4px }
+.about-sources { color:var(--color-muted); font-size:.875em }
+.batch-options { margin-bottom:18px }
+.batch-options input[type=number] { margin:5px 0 12px }
 .interior { max-width: 760px; margin: clamp(24px, 4vw, 60px) auto }
 .interior>.section-heading,.editor>.section-heading { border-bottom: 2px solid; margin-bottom: 16px }
 .editor h2 { font-size: 32px }
@@ -124,34 +140,10 @@ small { display: block; font-weight: 700 }
 .ready-rules div { display:grid; grid-template-columns:3em minmax(0,1fr); gap:8px }
 .ready-rules dt { font-weight:800 }
 .export-actions { justify-content:flex-start }
-.worksheet-stage { position:fixed; top:0; left:-10000px; pointer-events:none }
-.worksheet {
-  width:620px; height:877px; padding:30px; color:var(--color-ink); background:var(--color-paper);
-  display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; row-gap:14px;
-  font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
-}
-.worksheet header { display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid; padding-bottom:10px; font-size:14px }
-.worksheet .brand { font-size:26px }
-.worksheet-title { isolation:isolate; position:relative; padding:6px 14px 9px }
-.worksheet-title::before {
-  content:''; position:absolute; z-index:-1; inset:0 42% 0 0; background:var(--color-active);
-  clip-path:polygon(0 18%,8% 18%,8% 0,83% 0,83% 14%,100% 14%,100% 74%,92% 74%,92% 100%,18% 100%,18% 87%,0 87%);
-}
-.worksheet-title h1 { font-size:46px; line-height:1.13; letter-spacing:-.065em }
-.worksheet-title p { margin-top:5px; font-size:14px; overflow-wrap:anywhere }
-.worksheet-board { min-height:0; display:grid; place-items:center; }
-.worksheet-board svg { width:100%; height:100%; min-height:0; font-family:Arial,sans-serif; font-weight:700 }
-.worksheet-footer { border-top:2px solid; display:grid; grid-template-columns:1fr 1fr; gap:20px; padding-top:9px }
-.worksheet-footer h2 { min-height:28px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:17px }
-.worksheet-footer h2 small { font-size:12px; color:var(--color-muted) }
-.worksheet-footer dl { border-top:var(--rule) }
-.worksheet-footer dl div { display:flex; justify-content:space-between; gap:5px; font-size:13px; padding:3px 0; border-bottom:var(--rule) }
-.worksheet-footer dl dt { overflow-wrap:anywhere }
-.worksheet-footer dl dd { flex-shrink:0; text-align:end; font-variant-numeric:tabular-nums }
-.worksheet-challenge { display:flex; align-items:center; gap:12px; margin-top:10px }
-.worksheet-challenge img { width:132px; height:132px; image-rendering:pixelated }
-.worksheet-challenge strong { font-size:17px }
-.worksheet-challenge p { margin-top:3px; font-size:13px; color:var(--color-muted) }
+.worksheet-inline { margin:10px 0 14px }
+.worksheet-inline img,.share-image { display:block; width:100%; height:auto; border:var(--rule) }
+.hold-to-save { display:none }
+@media (pointer:coarse) { .hold-to-save { display:block } }
 .rating-settings .field-pair { margin-bottom:8px }
 .rating-settings .field-pair input { margin:5px 0 }
 .rating-settings .form-label { margin-top:8px }
@@ -182,15 +174,12 @@ input[type=number] { display:block; border:var(--rule); padding:8px 10px; width:
 .history-head { display: grid; grid-template-columns: 2fr 1fr 1fr; border-bottom: var(--rule); padding: 8px 0 }
 .history-empty { padding: 42px 0; line-height: 1.8 }
 .history-empty h2 { font-size: 24px }
-.play-board { width:min(100%,62vh,600px); aspect-ratio:1; margin-inline:auto; position:relative; border:var(--rule) }
+.play-board { width:min(100%,62vh,600px); aspect-ratio:1; margin-inline:auto; position:relative; border:var(--rule); touch-action:manipulation; cursor:pointer; -webkit-tap-highlight-color:transparent }
 .play-board canvas { display:block; width:100% !important; height:100% !important }
 .board-inputs { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .board-inputs path {
   fill: transparent;
-  pointer-events: fill;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
 }
 
 .board-inputs path:focus {

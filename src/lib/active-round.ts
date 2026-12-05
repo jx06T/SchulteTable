@@ -1,4 +1,5 @@
 import type { Preset } from './preset-config'
+import { currentLayoutVersion, randomSeed, type LayoutVersion } from './board-layout'
 import { roundPrefix, type CompletedRound } from './round'
 
 const storageKey = 'schulte:active-round:v1'
@@ -6,12 +7,14 @@ export type ActiveRound = {
   id: string
   hash: string
   seed: number
+  layoutVersion?: LayoutVersion
   openedAt: number | null
   picks: CompletedRound['picks']
 }
 
 export function createActiveRound(hash: string): ActiveRound {
-  return { id: crypto.randomUUID(), hash, seed: crypto.getRandomValues(new Uint32Array(1))[0], openedAt: null, picks: [] }
+  const seed = randomSeed()
+  return { id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(36)).join('-'), hash, seed, layoutVersion: currentLayoutVersion, openedAt: null, picks: [] }
 }
 
 export function readActiveRound(hash: string, preset: Preset): ActiveRound | null {
@@ -19,6 +22,7 @@ export function readActiveRound(hash: string, preset: Preset): ActiveRound | nul
     const run = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as ActiveRound | null
     if (!run || run.hash !== hash || typeof run.id !== 'string' || !run.id ||
       !Number.isInteger(run.seed) || run.seed < 0 || run.seed > 0xffffffff ||
+      (run.layoutVersion !== undefined && run.layoutVersion !== 1 && run.layoutVersion !== 2) ||
       (run.openedAt !== null && (!Number.isFinite(run.openedAt) || run.openedAt <= 0)) ||
       !Array.isArray(run.picks) || (run.openedAt === null && run.picks.length)) return null
 

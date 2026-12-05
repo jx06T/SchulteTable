@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte'
   import { range, type Preset } from './presets'
   import BoardDiagram from './BoardDiagram.svelte'
-  let { preset, editable = true }: {preset: Preset; editable?: boolean} = $props()
+  let { preset, seed, editable = true }: {preset: Preset; seed?: number; editable?: boolean} = $props()
   let invalid = $derived(preset.letters && preset.count > 26)
   let feedback = $state(false)
   let errors = $state(0)
@@ -23,7 +23,7 @@
     {#if preset.showErrors}<span>誤點 {errors}</span>{/if}
   </div>
   <div class="sample-image">
-    <BoardDiagram {preset} animate flash={feedback && preset.flashErrors}/>
+    <BoardDiagram {preset} {seed} animate flash={feedback && preset.flashErrors}/>
   </div>
   <p class="summary">{preset.layout} · {preset.motion ? '動態' : '靜止'}{preset.memory ? ' · 記憶 ' + preset.seconds + ' 秒' : ''}</p>
   {#if editable}<button class="text-button" onclick={example}>試看誤點回饋</button>{/if}

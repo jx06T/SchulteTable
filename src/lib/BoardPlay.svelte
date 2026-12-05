@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { boardCells, cellPose, poseTransform, shuffledValues } from './board-layout'
+  import { boardCells, boardSize, cellPose, poseTransform, shuffledValues } from './board-layout'
   import { clock, type RoundPreview, type CompletedRound } from './round'
   import { saveActiveRound, type ActiveRound } from './active-round'
   import { gameUrl } from './share-settings'
@@ -13,7 +13,7 @@
   const checkpoint = untrack(() => run)
   const {seed,picks} = checkpoint
   const {values,cells} = untrack(() => ({
-    values: shuffledValues(game.count,seed), cells: boardCells(game.layout,game.count,seed)
+    values: shuffledValues(game.count,seed), cells: boardCells(game.layout,game.count,seed,checkpoint.layoutVersion ?? 1)
   }))
   const blank = values.map(() => 0)
   const found = new Set(picks.filter(pick => pick.value === pick.expected).map(pick => pick.value))
@@ -58,7 +58,7 @@
         const { drawBoard, recordImage } = await import('./board-renderer')
         if (closed) return
         renderer = drawBoard(canvas,cells,game)
-        captureResult = () => recordImage(game,seed,values,elapsed)
+        captureResult = () => recordImage(game,seed,values,elapsed,checkpoint.layoutVersion ?? 1)
         const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
         const swaps = animate ? Array.from({ length: countdownDuration / swapInterval }, () => {
           const pool = cells.map((_,i) => i)
@@ -144,17 +144,21 @@
     phase = 'ended'
     const settings = { ...game, ratings: ratingsFor(game) }
     const record: CompletedRound | undefined = status === 'completed' ? {
-      version:1,id:checkpoint.id,game:settings,seed,values,picks,elapsed,completedAt:Date.now()
+      version:1,id:checkpoint.id,game:settings,seed,layoutVersion:checkpoint.layoutVersion,values,picks,elapsed,completedAt:Date.now()
     } : undefined
     let image = ''
     try { image = captureResult?.() ?? '' } catch { /* The round can still be saved. */ }
     onfinish({game:settings,elapsed,image,expired:status==='expired',abandoned:status==='abandoned',found:completed,errors,record})
   }
 
-  function press(event: PointerEvent,index: number) {
+  function press(event: PointerEvent) {
     if (phase !== 'play' || event.button !== 0 || !event.isPrimary) return
+    const bounds = canvas.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return
+    const index = renderer?.hit((event.clientX-bounds.left)*boardSize/bounds.width,(event.clientY-bounds.top)*boardSize/bounds.height) ?? -1
+    if (index < 0) return
     pointer = { id:event.pointerId,index,x:event.clientX,y:event.clientY }
-    ;(event.currentTarget as SVGPathElement).setPointerCapture(event.pointerId)
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
   }
   function release(event: PointerEvent) {
     if (pointer?.id !== event.pointerId) return
@@ -188,14 +192,14 @@
     {#if game.showErrors}<small>誤點 {errors}</small>{/if}
     <strong aria-label={game.countdown ? '剩餘時間' : '經過時間'}>{clock(game.countdown ? Math.max(0,game.limit*1000-elapsed) : elapsed)}</strong>
   </div>
-  <div class="play-board" class:shuffling={ready && phase === 'opening'} role="group" aria-label={game.name + '棋盤'}>
+  <div class="play-board" class:shuffling={ready && phase === 'opening'} role="group" aria-label={game.name + '棋盤'}
+    onpointerdown={press} onpointerup={release} onpointercancel={() => pointer = undefined} onlostpointercapture={() => pointer = undefined}>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#if phase === 'play'}
       <svg class="board-inputs" viewBox="0 0 256 256" role="group" aria-label="選擇格子">
         {#each cells as cell,index}
           <path d={cell.path} role="button" tabindex="0" aria-label={game.memory ? '格子 '+(index+1) : symbol(values[index],game.letters)}
-            transform={poseTransform(cellPose(game,cell,index,elapsed))} onpointerdown={event=>press(event,index)} onpointerup={release}
-            onpointercancel={() => pointer = undefined} onlostpointercapture={() => pointer = undefined}
+            transform={poseTransform(cellPose(game,cell,index,elapsed))}
             onkeydown={event=>key(event,index)} onclick={event=>{if (event.detail === 0) select(index)}}/>
         {/each}
       </svg>

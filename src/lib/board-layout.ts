@@ -4,6 +4,8 @@ export const boardSize = 256
 const middle = boardSize / 2
 type Point = [number, number]
 export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number }
+export type LayoutVersion = 1 | 2
+export const currentLayoutVersion: LayoutVersion = 2
 export type Pose = { angle: number; dx: number; dy: number; scale: number }
 export const still: Pose = { angle: 0, dx: 0, dy: 0, scale: 1 }
 
@@ -104,29 +106,53 @@ function irregularCells(count: number, seed: number): Cell[] {
   })
 }
 
-function scatterCells(count: number, seed: number): Cell[] {
+function scatterCells(count: number, seed: number, version: LayoutVersion): Cell[] {
   const random = randomFrom(seed), columns = Math.ceil(Math.sqrt(count)), step = 236/columns
-  const radius = 74/columns, travel = Math.min(3.5,radius*.25), padding = radius+travel+1
-  let centers: Point[] = []
-  for (let attempt = 0; attempt < 1600 && centers.length < count; attempt++) {
-    const x = padding+random()*(boardSize-2*padding), y = padding+random()*(boardSize-2*padding)
-    if (centers.every(([a,b]) => (x-a)**2+(y-b)**2 >= (2*padding)**2)) centers.push([x,y])
+  const radius = 78/columns, travel = Math.min(3.5,radius*.25), padding = radius+travel+1
+  const minimum = (2*padding)**2
+  const position = () => padding+random()*(boardSize-2*padding)
+  const centers: Point[] = []
+  const fits = (x: number,y: number,skip = -1) => centers.every(([a,b],i) => i === skip || (x-a)**2+(y-b)**2 >= minimum)
+
+  // Older saved rounds must consume the original random sequence.
+  if (version === 1) {
+    for (let attempt = 0; attempt < 1600 && centers.length < count; attempt++) {
+      const x = position(), y = position()
+      if (fits(x,y)) centers.push([x,y])
+    }
   }
   if (centers.length < count) {
     const jitter = (step - 2*padding) / 3
-    centers = Array.from({ length: count }, (_, index) => [
-      10+(index%columns+.5)*step+(random()-.5)*jitter,
-      10+(Math.floor(index/columns)+.5)*step+(random()-.5)*jitter
-    ])
+    centers.length = 0
+    for (let index = 0; index < count; index++) {
+      centers.push([
+        10+(index%columns+.5)*step+(random()-.5)*jitter,
+        10+(Math.floor(index/columns)+.5)*step+(random()-.5)*jitter
+      ])
+    }
+  }
+  if (version === 2) {
+    // From a valid placement, mix short moves with jumps into open areas.
+    // The reserved space includes each circle's full drift range.
+    for (let attempt = 0; attempt < count*160; attempt++) {
+      const index = Math.floor(random()*count)
+      const [a,b] = centers[index]
+      const jump = attempt % 4 === 0
+      const x = jump ? position() : a+(random()-.5)*step
+      const y = jump ? position() : b+(random()-.5)*step
+      if (x >= padding && y >= padding && x <= boardSize-padding && y <= boardSize-padding && fits(x,y,index)) {
+        centers[index] = [x,y]
+      }
+    }
   }
   return centers.map(center => ({ center, path: circle(center,radius), fontSize: radius*.94, travel, radius }))
 }
 
-export function boardCells(layout: Layout, count: number, seed: number): Cell[] {
+export function boardCells(layout: Layout, count: number, seed: number, version: LayoutVersion = currentLayoutVersion): Cell[] {
   if (layout === '經典方格') return squareCells(count)
   if (layout === '同心圓環') return ringCells(count)
   if (layout === '蜂巢') return honeycombCells(count)
-  return layout === '隨機散佈' ? scatterCells(count,seed) : irregularCells(count,seed)
+  return layout === '隨機散佈' ? scatterCells(count,seed,version) : irregularCells(count,seed)
 }
 
 export function cellPose(preset: Preset, cell: Cell, index: number, elapsed: number): Pose {
@@ -161,7 +187,10 @@ export function shuffledValues(count: number, seed: number) {
   }
   return values
 }
-export function sampleBoard(layout: Layout, count: number) {
-  const values = shuffledValues(count,391+count)
-  return boardCells(layout,count,479+count).map((cell,i)=>({...cell,value:values[i]}))
+export function randomSeed() {
+  return crypto.getRandomValues(new Uint32Array(1))[0]
+}
+export function sampleBoard(layout: Layout, count: number, seed?: number) {
+  const values = shuffledValues(count,seed ?? 391+count)
+  return boardCells(layout,count,seed ?? 479+count).map((cell,i)=>({...cell,value:values[i]}))
 }

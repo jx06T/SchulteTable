@@ -56,7 +56,7 @@
     </div>
     {#if invalid}<p role="alert" class="note">字母模式最多 26 格，請調低格數或改用數字。</p>{/if}
     <div class="switch-list">
-      <label>完成標記<input type="checkbox" bind:checked={draft.mark}></label>
+      <label>標記找到的<input type="checkbox" bind:checked={draft.mark}></label>
       <div class="option-group">
         <label>動態<input type="checkbox" aria-controls="motion-options" aria-expanded={draft.motion} bind:checked={draft.motion}></label>
         {#if draft.motion}<div id="motion-options" class="sub-option" transition:slide={{duration:expandMs}}>
@@ -107,7 +107,7 @@
     <label class="form-label">預設名稱<input type="text" maxlength="32" bind:value={name} placeholder="為這組設定命名"></label>
     <div class="actions">
       <button class="secondary" disabled={exists || invalid || invalidTime || invalidRatings || !name.trim()} onclick={() => draft && onsave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: name.trim() })}>{exists ? '已經是預設' : '儲存預設'}</button>
-      <button class="primary" disabled={invalid || invalidTime || invalidRatings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>套用設定</button>
+      <button class="primary" disabled={invalid || invalidTime || invalidRatings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
     </div>
     </div><SettingsPreview preset={draft}/></div>
   </div>

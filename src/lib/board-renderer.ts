@@ -1,5 +1,5 @@
 import paper from 'paper'
-import { boardCells, boardSize, cellPose, type Cell } from './board-layout'
+import { boardCells, boardSize, cellPose, type Cell, type LayoutVersion } from './board-layout'
 import { symbol, type Preset } from './presets'
 
 export function drawBoard(canvas: HTMLCanvasElement, cells: Cell[], preset: Preset) {
@@ -22,6 +22,13 @@ export function drawBoard(canvas: HTMLCanvasElement, cells: Cell[], preset: Pres
     fontWeight:'bold', fontSize:cell.fontSize, fillColor:ink
   }))
   return {
+    hit(x: number, y: number) {
+      const point = new scope.Point(x,y)
+      for (let index = paths.length - 1; index >= 0; index--) {
+        if (paths[index].contains(point)) return index
+      }
+      return -1
+    },
     update(values: number[], elapsed = 0, {
       found, good = 0, bad = 0, hidden = false, result = false
     }: {found?: ReadonlySet<number>;good?: number;bad?: number;hidden?: boolean;result?: boolean} = {}) {
@@ -48,9 +55,9 @@ export function drawBoard(canvas: HTMLCanvasElement, cells: Cell[], preset: Pres
   }
 }
 
-export function recordImage(game: Preset, seed: number, values: number[], elapsed: number) {
+export function recordImage(game: Preset, seed: number, values: number[], elapsed: number, version: LayoutVersion) {
   const canvas = document.createElement('canvas')
-  const board = drawBoard(canvas,boardCells(game.layout,game.count,seed),game)
+  const board = drawBoard(canvas,boardCells(game.layout,game.count,seed,version),game)
   try {
     board.update(values,elapsed,{ result:true })
     return canvas.toDataURL('image/png')
