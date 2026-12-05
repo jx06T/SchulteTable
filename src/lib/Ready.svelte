@@ -6,7 +6,7 @@
   import { speedLabel } from './preset-config'
   import { batchUrl, gameUrl } from './share-settings'
   import { randomSeed } from './board-layout'
-  import { download } from './images'
+  import { download, imageDataUrl } from './images'
   import { worksheetImage, worksheetPdf } from './worksheet-files'
   let { preset, added, onadd, onstart, onback }: {preset: Preset; added:boolean; onadd:()=>void; onstart:()=>void; onback:()=>void} = $props()
   let message = $state('')
@@ -14,6 +14,7 @@
   let seed = $state(randomSeed())
   let file = $state<File>()
   let imageUrl = $state('')
+  let canShareImage = $derived(!!file && !!navigator.canShare?.({files:[file]}))
   let disposed = false
   let exporting = $state(false)
   let feedbackOptions = $derived([
@@ -36,10 +37,10 @@
         if (!disposed) download(pdf)
       } else {
         const image = await worksheetImage(preset,seed)
+        const preview = await imageDataUrl(image)
         if (disposed) return
-        clearImage()
         file = image
-        imageUrl = URL.createObjectURL(image)
+        imageUrl = preview
         if (matchMedia('(pointer: fine)').matches) download(image)
       }
       message = format === 'pdf' ? '已匯出棋盤練習單。' : '棋盤圖片已產生。'
@@ -49,8 +50,12 @@
       exporting = false
     }
   }
+  async function shareImage() {
+    if (!file) return
+    try { await navigator.share({files:[file]}) }
+    catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) message = '分享未完成，可以儲存 PNG。' }
+  }
   function clearImage() {
-    if (imageUrl) URL.revokeObjectURL(imageUrl)
     imageUrl = ''
     file = undefined
   }
@@ -59,7 +64,7 @@
     clearImage()
     message = '已重新生成題目。'
   }
-  onDestroy(() => { disposed = true; clearImage() })
+  onDestroy(() => { disposed = true })
 </script>
 <section class="interior ready-page">
   <div class="section-heading"><h1>開局確認</h1><button class="text-button" onclick={onback}>返回</button></div>
@@ -84,8 +89,9 @@
       {#if file && imageUrl}
         <figure class="worksheet-inline">
           <img src={imageUrl} alt={preset.name+'的棋盤練習單'} width="1240" height="1754"/>
+          {#if canShareImage}<button class="secondary" onclick={shareImage}>分享圖片</button>{/if}
           <button class="secondary" onclick={() => file && download(file)}>儲存 PNG</button>
-          <figcaption class="note hold-to-save">長按圖片即可儲存。</figcaption>
+          <figcaption class="note hold-to-save">長按圖片即可儲存或分享。</figcaption>
         </figure>
       {/if}
     </details>

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { clock, type RoundPreview } from './round'
   import { range } from './presets'
-  import { download } from './images'
+  import { download, imageDataUrl } from './images'
   import { resultImage } from './result-image'
   import { gameUrl } from './share-settings'
   import { ratingFor } from './ratings'
@@ -20,15 +20,13 @@
         const output = await resultImage(result,title)
         if (disposed) return
         file = output
-        imageUrl = URL.createObjectURL(output)
         canShare = !!navigator.canShare?.({files:[output],url:gameUrl(result.game)})
+        const preview = await imageDataUrl(output)
+        if (!disposed) imageUrl = preview
       } catch { message = '此瀏覽器無法產生分享圖。' }
     }
     void prepare()
-    return () => {
-      disposed = true
-      if (imageUrl) URL.revokeObjectURL(imageUrl)
-    }
+    return () => { disposed = true }
   })
   async function share() {
     if (!file) return
@@ -53,7 +51,7 @@
       <h1 class="sr-only">{title}</h1>
       <img class="share-image" src={imageUrl} alt={'Schulte Table · '+title+' · '+clock(result.elapsed)} width="900" height="1200">
     </article>
-    <p class="note hold-to-save">長按圖片即可儲存。</p>
+    <p class="note hold-to-save">長按圖片即可儲存或分享。</p>
   {:else}
   <article class="share-card">
     <header><strong>Schulte Table</strong><span>{result.abandoned ? '已放棄' : result.record ? '已完成' : '未完成'}</span></header>
