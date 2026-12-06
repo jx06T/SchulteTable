@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte'
   import SettingsPreview from './SettingsPreview.svelte'
   import Icon from './Icon.svelte'
+  import { boardPageFor } from './board-pages'
   import { defaultDirection, defaultSpeed, directions, range, type Preset } from './presets'
   import { defaultWaveDirection, motionLabels, motionStyleFor, outlineLabels, speedLabel, waveDirections } from './preset-config'
   import { batchUrl, gameUrl } from './share-settings'
@@ -19,6 +20,7 @@
   let canShareImage = $derived(!!file && !!navigator.canShare?.({files:[file]}))
   let disposed = false
   let exporting = $state(false)
+  let boardPage = $derived(boardPageFor(preset.layout))
   let motionStyle = $derived(motionStyleFor(preset))
   let feedbackOptions = $derived([
     { label: '標記找到的', enabled: preset.mark },
@@ -27,7 +29,7 @@
     { label: '誤點變色', enabled: preset.flashErrors }
   ])
   async function copy() {
-    const url = gameUrl(preset)
+    const url = gameUrl(preset,location.origin)
     try { await navigator.clipboard.writeText(url); message = '已複製設定連結。' }
     catch { manualUrl = url; message = '可選取下方網址並複製。' }
   }
@@ -74,6 +76,10 @@
   <SettingsPreview {preset} {seed} editable={false}/>
   <button class="primary start" onclick={onstart}>開始遊戲 <Icon name="arrow"/></button>
   <details class="rule-summary"><summary>玩法細節</summary>
+    {#if boardPage}
+      <p class="note">{boardPage.english} · {boardPage.heading}</p>
+      <p>{boardPage.detail}</p>
+    {/if}
     <dl class="ready-rules">
       <div><dt>順序</dt><dd>{range(preset).join(' → ')}</dd></div>
       {#if preset.layout === '不規則多邊形'}<div><dt>外框</dt><dd>{outlineLabels[preset.outline ?? 'square']}</dd></div>{/if}

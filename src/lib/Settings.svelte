@@ -5,11 +5,13 @@
   import { counts, customPresetName, defaultDirection, defaultLimit, defaultSpeed, directions, layouts, memorySeconds, rulesKey, type Preset } from './presets'
   import { defaultMotionStyle, defaultWaveDirection, motionLabels, motionSpeeds, motionStyleFor, motionStylesFor, outlineLabels, ringSpeed, speedLabel, waveDirections } from './preset-config'
   import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
-  let { initial, fromReady, known, onsave, onapply, oncancel }: {
+  import { batchUrl } from './share-settings'
+  let { initial, fromReady, known, onsaveandstart, onsaveandbatch, onapply, oncancel }: {
     initial: Preset
     fromReady: boolean
     known: Preset[]
-    onsave: (p: Preset) => void
+    onsaveandstart: (p: Preset) => void
+    onsaveandbatch: (p: Preset) => void
     onapply: (p: Preset) => void
     oncancel: () => void
   } = $props()
@@ -32,19 +34,22 @@
   let invalid = $derived(draft && draft.letters && draft.count > 26)
   let invalidTime = $derived(draft?.countdown && (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 3600))
   let invalidRatings = $derived(draft?.ratings && !validRatings(draft.ratings))
-  let exists = $derived(draft && !invalid && !invalidTime && !invalidRatings &&
-    known.some(p => rulesKey(p) === rulesKey(draft!)))
-  let cannotSave = $derived(exists || invalid || invalidTime || invalidRatings)
+  let invalidSettings = $derived(invalid || invalidTime || invalidRatings)
+  let matchingPreset = $derived.by(() => {
+    if (!draft || invalidSettings) return
+    const key = rulesKey(draft)
+    return known.find(preset => rulesKey(preset) === key)
+  })
 
-  function savePreset() {
-    if (!draft || cannotSave) return
+  function saveDraft(onSave: (preset: Preset) => void) {
+    if (!draft || invalidSettings || matchingPreset) return
     const trimmedName = name.trim()
     if (!trimmedName) {
       triedSaving = true
       nameField?.focus()
       return
     }
-    onsave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: trimmedName })
+    onSave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: trimmedName })
   }
 
   function changeLayout(layout: Preset['layout']) {
@@ -139,8 +144,15 @@
     <label class="form-label">預設名稱<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="為這組設定命名" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
     {#if missingName}<p class="note" id="preset-name-error" role="alert">請輸入預設名稱。</p>{/if}
     <div class="actions">
-      <button class="secondary" disabled={cannotSave} onclick={savePreset}>{exists ? '已經是預設' : '儲存預設'}</button>
-      <button class="primary" disabled={invalid || invalidTime || invalidRatings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
+      <div class="preset-actions">
+        {#if matchingPreset}
+          <a class="text-button" href={batchUrl(matchingPreset)}>前往批量生成</a>
+        {:else}
+          <button class="text-button" disabled={invalidSettings} onclick={() => saveDraft(onsaveandbatch)}>儲存並前往批量生成</button>
+        {/if}
+        <button class="secondary" disabled={!!matchingPreset || invalidSettings} onclick={() => saveDraft(onsaveandstart)}>{matchingPreset ? '已經是預設' : '儲存並開始'}</button>
+      </div>
+      <button class="primary" disabled={invalidSettings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
     </div>
     </div><SettingsPreview preset={draft}/></div>
   </div>

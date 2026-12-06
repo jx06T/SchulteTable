@@ -4,6 +4,7 @@
   import { range } from './presets'
   import { download, imageDataUrl } from './images'
   import { resultImage } from './result-image'
+  import { sharedResultFromRound, sharedResultText, sharedResultTitle, sharedResultUrl } from './result-sharing'
   import { gameUrl } from './share-settings'
   import { ratingFor } from './ratings'
   let { result, rounds, onhome, onrestart, onhistory }: {
@@ -12,9 +13,16 @@
   let file = $state<File>()
   let imageUrl = $state('')
   let message = $state('')
-  let canShare = $state(false)
   let manualUrl = $state('')
   let title = $derived(result.abandoned ? '下次再戰' : result.record ? ratingFor(result.elapsed,result.game.ratings) : result.expired ? '時間到' : '結果預覽')
+  let sharedResult = $derived(sharedResultFromRound(result))
+  let shareData = $derived(file && {
+    files:[file],
+    url:import.meta.env.MODE === 'worker' && sharedResult ? sharedResultUrl(sharedResult,location.origin) : gameUrl(result.game,location.origin),
+    title:sharedResult ? sharedResultTitle(sharedResult) : 'Schulte Table · 本局結果',
+    text:sharedResult ? sharedResultText(sharedResult) : `來試試 Schulte Table 的「${result.game.name}」挑戰！`
+  })
+  let canShare = $derived(!!shareData && typeof navigator.share === 'function' && !!navigator.canShare?.(shareData))
   let { previous, best } = $derived(compareRoundTimes(result,rounds))
   onMount(() => {
     let disposed = false
@@ -23,7 +31,6 @@
         const output = await resultImage(result,title)
         if (disposed) return
         file = output
-        canShare = !!navigator.canShare?.({files:[output],url:gameUrl(result.game)})
         const preview = await imageDataUrl(output)
         if (!disposed) imageUrl = preview
       } catch { message = '此瀏覽器無法產生分享圖。' }
@@ -32,12 +39,12 @@
     return () => { disposed = true }
   })
   async function share() {
-    if (!file) return
-    try { await navigator.share({files:[file], url:gameUrl(result.game), title:'Schulte Table · 本局結果'}) }
+    if (!shareData) return
+    try { await navigator.share(shareData) }
     catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) message = '分享未完成，可以下載分享圖。' }
   }
   async function shareGame() {
-    const url = gameUrl(result.game)
+    const url = gameUrl(result.game,location.origin)
     try {
       await navigator.clipboard.writeText(url)
       manualUrl = ''

@@ -1,10 +1,12 @@
 <script lang="ts">
-  let { name }: { name: 'arrow' | 'scatter' } = $props()
+  let { name }: { name: 'arrow' | 'scatter' | 'shuffle' } = $props()
 </script>
 
 <svg class="inline-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
   {#if name === 'arrow'}
     <path d="M5 19 19 5M9 5h10v10" stroke="currentColor" stroke-width="1.8"/>
+  {:else if name === 'shuffle'}
+    <path d="M3 6h3l10 12h5m-4-4 4 4-4 4M3 18h3l3-3m5-6 2-3h5m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   {:else}
     <g stroke="currentColor" stroke-width="1.65">
       <circle cx="7" cy="5.5" r="2.5"/><circle cx="17.5" cy="9" r="3.2"/>

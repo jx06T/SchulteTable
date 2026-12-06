@@ -146,3 +146,24 @@ export function decodePreset(params: URLSearchParams): Preset | null {
     return null
   }
 }
+
+export function recoverSharedPreset(params: URLSearchParams): Preset | null {
+  const version = params.get('v')
+  if (version && version !== '2') return null
+
+  const recovered = new URLSearchParams(params)
+  recovered.set('v','2')
+  const exact = decodePreset(recovered)
+  if (exact) return exact
+
+  const fallback = officialEntries.find(([code]) => code === params.get('l'))?.[1]
+  if (!fallback) return null
+  recovered.delete('p')
+  if (!recovered.get('c')) recovered.set('c',fallback.count.toString(36))
+  if (!recovered.get('f')) {
+    for (const [key,value] of encodePlaySettings(fallback)) {
+      if (!recovered.get(key)) recovered.set(key,value)
+    }
+  }
+  return decodePreset(recovered) ?? { ...fallback }
+}

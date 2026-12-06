@@ -173,7 +173,7 @@
   }
 
   async function shareGame() {
-    const url = gameUrl(game,'play')
+    const url = gameUrl(game,location.origin)
     try {
       await navigator.clipboard.writeText(url)
       manualUrl = ''

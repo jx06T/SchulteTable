@@ -3,22 +3,46 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwind from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { relative } from 'node:path'
+import { boardPages } from './src/lib/board-pages'
+import { boardHtml } from './site/board-html'
+import { applyContentLayout } from './site/content-layout'
 
 const root = fileURLToPath(new URL('.',import.meta.url))
+const productionOrigin = 'https://schulte.jx06t.com'
+const pages = {
+  game:'index.html', about:'about/index.html', worksheets:'worksheets/index.html',
+  ...Object.fromEntries(Object.entries(boardPages).map(([code, page]) => [`board-${code}`, page.path.slice(1)+'index.html']))
+}
+const pagePath = (file: string) => '/' + file.replaceAll('\\','/').replace(/index\.html$/,'')
 
-function socialMetadata(siteUrl: string | undefined): Plugin {
+function pageEntries(): Plugin {
+  return {
+    name: 'schulte-page-html',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, context) {
+        const path = pagePath(relative(root,context.filename))
+        if (path === '/about/' || path === '/worksheets/') return applyContentLayout(html,path)
+        return boardHtml(path) ?? html
+      }
+    }
+  }
+}
+
+function siteMetadata(siteUrl: string | undefined): Plugin {
   const site = siteUrl ? new URL(siteUrl) : undefined
   if (site && !['https:', 'http:'].includes(site.protocol)) {
     throw new Error('VITE_SITE_URL must use HTTP or HTTPS')
   }
   const imageAlt = 'Schulte Table 舒爾特方格與一張 5×5 數字棋盤'
   return {
-    name: 'schulte-social-metadata',
+    name: 'schulte-site-metadata',
     transformIndexHtml(_html, context) {
+      const pathname = pagePath(relative(root,context.filename))
+      if (pathname === '/404.html') return
       const devUrl = context.server?.resolvedUrls?.local[0]
       const origin = site?.origin ?? (devUrl ? new URL(devUrl).origin : undefined)
       const image = origin ? new URL('/social-card.png',origin).href : '/social-card.png'
-      const pathname = '/' + relative(root,context.filename).replaceAll('\\','/').replace(/index\.html$/,'')
       const url = origin ? new URL(pathname,origin).href : undefined
       const tags: HtmlTagDescriptor[] = [
         { tag:'meta', attrs:{property:'og:site_name',content:'Schulte Table'} },
@@ -35,19 +59,28 @@ function socialMetadata(siteUrl: string | undefined): Plugin {
       if (url) tags.push({ tag:'meta', attrs:{property:'og:url',content:url} })
       if (site && url) tags.push({ tag:'link', attrs:{rel:'canonical',href:url} })
       return tags.map(tag => ({ ...tag, injectTo: 'head' }))
+    },
+    generateBundle() {
+      if (!site) return
+      const origin = site.origin
+      const urls = Object.values(pages).map(file => `  <url><loc>${new URL(pagePath(file),origin).href}</loc></url>`)
+      this.emitFile({ type:'asset', fileName:'sitemap.xml', source:[
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urls,
+        '</urlset>',
+        ''
+      ].join('\n') })
+      this.emitFile({ type:'asset', fileName:'robots.txt', source:`User-agent: *\nAllow: /\nSitemap: ${new URL('/sitemap.xml',origin).href}\n` })
     }
   }
 }
 
-export default defineConfig(({ mode }) => ({
-  plugins: [svelte(), tailwind(), socialMetadata(loadEnv(mode,root).VITE_SITE_URL)],
+export default defineConfig(({ command, mode }) => ({
+  plugins: [svelte(), tailwind(), pageEntries(), siteMetadata(loadEnv(mode,root).VITE_SITE_URL || (command === 'build' ? productionOrigin : undefined))],
   build: {
     rollupOptions: {
-      input: {
-        game: fileURLToPath(new URL('./index.html',import.meta.url)),
-        about: fileURLToPath(new URL('./about/index.html',import.meta.url)),
-        worksheets: fileURLToPath(new URL('./worksheets/index.html',import.meta.url))
-      }
+      input: Object.fromEntries(Object.entries({ ...pages, notFound:'404.html' }).map(([name, file]) => [name, fileURLToPath(new URL(file,import.meta.url))]))
     }
   }
 }))

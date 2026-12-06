@@ -64,7 +64,7 @@ async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:
 
 async function qrFor(preset: Preset) {
   const { create } = await import('qrcode')
-  return create(gameUrl(preset),{errorCorrectionLevel:'M'}).modules
+  return create(gameUrl(preset,location.origin),{errorCorrectionLevel:'M'}).modules
 }
 
 export async function worksheetImage(preset: Preset, seed: number) {
