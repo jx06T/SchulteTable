@@ -116,9 +116,14 @@ input[type=text],select { display: block; margin: 5px 0 12px; border: var(--rule
   .switch-list input[type=checkbox]:checked::before { content:none }
 }
 .actions { justify-content: flex-end; flex-wrap: wrap; margin-top: 18px }
-.actions > .preset-actions { display:flex; flex:0 0 auto; max-width:100%; align-items:center; gap:8px }
-.preset-actions .secondary { flex:none }
-.preset-actions .text-button { display:inline-flex; align-items:center; color:var(--color-muted); font-weight:500 }
+.editor-action-area { container-type:inline-size }
+.editor-actions { display:grid; grid-template-columns:repeat(3,max-content); align-items:stretch }
+.editor-batch-action { grid-area:1 / 1; display:inline-flex; align-items:center; color:var(--color-muted); font-weight:500 }
+@container (max-width:410px) {
+  .editor-actions { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:4px }
+  .editor-actions .primary,.editor-actions .secondary { padding-inline:8px }
+  .editor-batch-action { grid-area:2 / 1 / auto / -1; justify-self:center }
+}
 .target { background: var(--color-active) }
 small { display: block; font-weight: 700 }
 .wide { max-width: 990px }
@@ -214,8 +219,11 @@ input[type=number] { display:block; border:var(--rule); padding:8px 10px; width:
 .round-progress span { height:6px; background:color-mix(in srgb,var(--color-ink) 18%,var(--color-paper)) }
 .round-progress span.filled { background:var(--color-ink) }
 .confirm-dialog { margin:auto; max-width:min(420px,calc(100% - 32px)); padding:20px; border:2px solid var(--color-ink); background:var(--color-paper); color:var(--color-ink); box-shadow:5px 5px var(--color-ink) }
+.preset-name-dialog { width:min(380px,calc(100% - 32px)) }
 .confirm-dialog::backdrop { background:color-mix(in srgb,var(--color-ink) 52%,transparent) }
 .confirm-dialog h2 { font-size:22px; margin-bottom:8px }
+.confirm-dialog .actions { align-items:stretch }
+.confirm-dialog .actions button { text-align:center; padding-inline:clamp(8px,3vw,20px) }
 .play-status strong { font:700 24px Consolas,monospace }
 .sub-option { border-left:4px solid var(--color-active); margin-left:12px; padding:4px 10px 4px 14px; background:color-mix(in srgb,var(--color-ink) 4%,var(--color-paper)) }
 .sub-option label { border:none; font-size:14px }

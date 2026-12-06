@@ -143,16 +143,16 @@
     {#if invalidRatings}<p class="note" role="alert">門檻須依序增加，每格以 0.5 秒為單位，並填寫各級評價。</p>{/if}
     <label class="form-label">預設名稱<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="為這組設定命名" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
     {#if missingName}<p class="note" id="preset-name-error" role="alert">請輸入預設名稱。</p>{/if}
-    <div class="actions">
-      <div class="preset-actions">
-        {#if matchingPreset}
-          <a class="text-button" href={batchUrl(matchingPreset)}>前往批量生成</a>
-        {:else}
-          <button class="text-button" disabled={invalidSettings} onclick={() => saveDraft(onsaveandbatch)}>儲存並前往批量生成</button>
-        {/if}
+    <div class="editor-action-area">
+      <div class="actions editor-actions">
         <button class="secondary" disabled={!!matchingPreset || invalidSettings} onclick={() => saveDraft(onsaveandstart)}>{matchingPreset ? '已經是預設' : '儲存並開始'}</button>
+        <button class="primary" disabled={invalidSettings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
+        {#if matchingPreset}
+          <a class="text-button editor-batch-action" href={batchUrl(matchingPreset)}>前往批量生成</a>
+        {:else}
+          <button class="text-button editor-batch-action" disabled={invalidSettings} onclick={() => saveDraft(onsaveandbatch)}>儲存並前往批量生成</button>
+        {/if}
       </div>
-      <button class="primary" disabled={invalidSettings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
     </div>
     </div><SettingsPreview preset={draft}/></div>
   </div>

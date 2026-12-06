@@ -84,7 +84,7 @@
           <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>加入</button>
         {/if}
       </div>
-      <dialog class="confirm-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
+      <dialog class="confirm-dialog preset-name-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
         <h2 id="preset-name-title">加入預設</h2>
         <form onsubmit={event => savePreviousPreset(event, previous)}>
           <label class="form-label">預設名稱<input type="text" maxlength="32" required bind:value={presetName} placeholder="為這組設定命名"></label>
