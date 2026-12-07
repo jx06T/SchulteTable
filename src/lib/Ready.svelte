@@ -105,8 +105,10 @@
       {#if file && imageUrl}
         <figure class="worksheet-inline">
           <img src={imageUrl} alt={preset.name+'的棋盤練習單'} width="1240" height="1754"/>
-          {#if canShareImage}<button class="secondary" onclick={shareImage}>分享圖片</button>{/if}
-          <button class="secondary" onclick={() => file && download(file)}>儲存 PNG</button>
+          <div class="minor-tools export-actions">
+            {#if canShareImage}<button class="secondary" onclick={shareImage}>分享圖片</button>{/if}
+            <button class="secondary" onclick={() => file && download(file)}>儲存 PNG</button>
+          </div>
           <figcaption class="note hold-to-save">長按圖片即可儲存或分享。</figcaption>
         </figure>
       {/if}
