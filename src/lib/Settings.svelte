@@ -2,8 +2,10 @@
   import { onMount } from 'svelte'
   import { slide } from 'svelte/transition'
   import SettingsPreview from './SettingsPreview.svelte'
+  import OfficialPresetPicker from './OfficialPresetPicker.svelte'
   import { counts, customPresetName, defaultDirection, defaultLimit, defaultSpeed, directions, layouts, memorySeconds, rulesKey, type Preset } from './presets'
-  import { defaultMotionStyle, defaultWaveDirection, motionLabels, motionSpeeds, motionStyleFor, motionStylesFor, outlineLabels, ringSpeed, speedLabel, waveDirections } from './preset-config'
+  import { defaultMotionStyle, defaultWaveDirection, motionLabels, motionStyleFor, motionStylesFor, outlineLabels, ringSpeed, rotationDirectionsFor, selectableSpeeds, speedLabel, waveDirections } from './preset-config'
+  import { difficultyNames, rankedChallenge } from './official-challenges'
   import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
   import { batchUrl } from './share-settings'
   let { initial, fromReady, known, onsaveandstart, onsaveandbatch, onapply, oncancel }: {
@@ -21,13 +23,19 @@
   let triedSaving = $state(false)
   let missingName = $derived(triedSaving && !name.trim())
   let expandMs = $state(180)
-  onMount(() => {
-    draft = { ...initial, speed:initial.speed ?? defaultSpeed, direction:initial.direction ?? defaultDirection,
-      motionStyle:motionStyleFor(initial), waveDirection:initial.waveDirection ?? defaultWaveDirection, outline:initial.outline ?? 'square' }
-    if (initial.ratings) {
-      const scale = resolveRatings(initial.ratings)
-      draft.ratings = {tiers:scale.tiers.map(tier=>({...tier})),fallback:scale.fallback}
+  function editorPreset(preset: Preset): Preset {
+    const next = { ...preset, showErrors:false, speed:preset.speed ?? defaultSpeed,
+      direction:preset.direction ?? defaultDirection, motionStyle:motionStyleFor(preset),
+      waveDirection:preset.waveDirection ?? (preset.motion && motionStyleFor(preset) === 'wave' ? defaultWaveDirection : 'turning'),
+      outline:preset.outline ?? 'square' } satisfies Preset
+    if (preset.ratings) {
+      const scale = resolveRatings(preset.ratings)
+      next.ratings = {tiers:scale.tiers.map(tier=>({...tier})),fallback:scale.fallback}
     }
+    return next
+  }
+  onMount(() => {
+    draft = editorPreset(initial)
     expandMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
     if (initial.id === 'draft' || fromReady) name = initial.name === customPresetName ? '' : initial.name
   })
@@ -35,6 +43,7 @@
   let invalidTime = $derived(draft?.countdown && (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 3600))
   let invalidRatings = $derived(draft?.ratings && !validRatings(draft.ratings))
   let invalidSettings = $derived(invalid || invalidTime || invalidRatings)
+  let ranked = $derived(draft && !invalidSettings ? rankedChallenge(draft) : undefined)
   let matchingPreset = $derived.by(() => {
     if (!draft || invalidSettings) return
     const key = rulesKey(draft)
@@ -52,6 +61,20 @@
     onSave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: trimmedName })
   }
 
+  function applyOfficial(preset: Preset) {
+    draft = editorPreset(preset)
+    name = ''
+    triedSaving = false
+  }
+
+  function previewDraft() {
+    if (!draft || invalidSettings) return
+    onapply({
+      ...draft, id:'draft', limit:draft.countdown ? draft.limit : defaultLimit,
+      name:name.trim() || matchingPreset?.name || ranked?.preset.name || customPresetName
+    })
+  }
+
   function changeLayout(layout: Preset['layout']) {
     if (!draft || draft.layout === layout) return
     if (draft.speed === (draft.layout === '同心圓環' ? ringSpeed : defaultSpeed)) {
@@ -60,18 +83,22 @@
     draft.layout = layout
     if (draft.motionStyle && !motionStylesFor(layout).includes(draft.motionStyle)) draft.motionStyle = defaultMotionStyle(layout)
     if (layout !== '不規則多邊形') draft.outline = 'square'
-    if (layout !== '同心圓環' && draft.direction === 'alternating') draft.direction = defaultDirection
+    if (draft.direction && !rotationDirectionsFor(layout).includes(draft.direction)) draft.direction = defaultDirection
     if (!counts[layout].includes(draft.count)) draft.count = counts[layout][0]
   }
 </script>
 
 {#if draft}
   <div class="editor">
-    <div class="section-heading"><h2>自訂設定</h2><button class="text-button" onclick={oncancel}>{fromReady ? '返回開局確認' : '回到首頁'}</button></div>
-    <div class="editor-layout"><div class="editor-controls">
-    <fieldset><legend>棋盤版型</legend><div class="choices">
+    <div class="section-heading"><h1>棋盤設定</h1><button class="text-button" onclick={oncancel}>{fromReady ? '返回開局確認' : '回到首頁'}</button></div>
+    <fieldset><legend>棋盤類型</legend><div class="choices">
       {#each layouts as layout}<button aria-pressed={draft.layout === layout} onclick={() => changeLayout(layout)}>{layout}</button>{/each}
     </div></fieldset>
+    {#key draft.layout}
+      <OfficialPresetPicker preset={draft} onapply={applyOfficial}/>
+    {/key}
+    <div class="editor-layout"><div class="editor-controls">
+    <h2 class="editor-subheading">自訂設定</h2>
     <fieldset><legend>格數</legend><div class="choices">
       {#each counts[draft.layout] as size}<button aria-pressed={draft.count === size} onclick={() => { if (draft) draft.count = size }}>{size}</button>{/each}
     </div></fieldset>
@@ -93,21 +120,25 @@
           <label>動態類型<select bind:value={draft.motionStyle}>
             {#each motionStylesFor(draft.layout) as style}<option value={style}>{motionLabels[style]}</option>{/each}
           </select></label>
-          <label>速度<select bind:value={draft.speed}>{#each motionSpeeds as speed}<option value={speed}>{speedLabel(speed)}</option>{/each}</select></label>
+          <label>速度<select bind:value={draft.speed}>
+            {#if draft.speed !== undefined && !selectableSpeeds.includes(draft.speed)}<option value={draft.speed}>舊設定 · {speedLabel(draft.speed)}</option>{/if}
+            {#each selectableSpeeds as speed, index}<option value={speed}>{['慢','中','快'][index]} · {speedLabel(speed)}</option>{/each}
+          </select></label>
           {#if draft.motionStyle === 'rotate'}
             <label>旋轉方向<select bind:value={draft.direction}>
-              <option value="cw">{directions.cw}</option><option value="ccw">{directions.ccw}</option>
-              {#if draft.layout === '同心圓環'}<option value="alternating">{directions.alternating}</option>{/if}
+              {#each rotationDirectionsFor(draft.layout) as direction}<option value={direction}>{directions[direction]}</option>{/each}
             </select></label>
           {:else if draft.motionStyle === 'wave'}
-            <label>波浪方向<select bind:value={draft.waveDirection}>
-              {#each Object.entries(waveDirections) as [direction, label]}<option value={direction}>{label}</option>{/each}
-            </select></label>
+            {#if draft.waveDirection && draft.waveDirection !== 'turning'}
+              <label>波浪方向<select bind:value={draft.waveDirection}>
+                <option value={draft.waveDirection}>舊設定 · {waveDirections[draft.waveDirection]}</option>
+                <option value="turning">{waveDirections.turning}</option>
+              </select></label>
+            {/if}
           {/if}
         </div>{/if}
       </div>
       <label>顯示尋找目標<input type="checkbox" bind:checked={draft.showTarget}></label>
-      <label>顯示誤點數量<input type="checkbox" bind:checked={draft.showErrors}></label>
       <label>誤點時變色<input type="checkbox" bind:checked={draft.flashErrors}></label>
       <div class="option-group">
         <label>記憶預覽<input type="checkbox" aria-controls="memory-options" aria-expanded={draft.memory} bind:checked={draft.memory}></label>
@@ -143,10 +174,13 @@
     {#if invalidRatings}<p class="note" role="alert">門檻須依序增加，每格以 0.5 秒為單位，並填寫各級評價。</p>{/if}
     <label class="form-label">預設名稱<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="為這組設定命名" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
     {#if missingName}<p class="note" id="preset-name-error" role="alert">請輸入預設名稱。</p>{/if}
+    {#if !invalidSettings}
+      <p class="note ranking-note" aria-live="polite">{ranked ? `符合官方「${ranked.feature ?? difficultyNames[ranked.difficulty]}」設定 · 完成後自動提交排名` : '自訂玩法 · 只記錄個人成績'}</p>
+    {/if}
     <div class="editor-action-area">
       <div class="actions editor-actions">
         <button class="secondary" disabled={!!matchingPreset || invalidSettings} onclick={() => saveDraft(onsaveandstart)}>{matchingPreset ? '已經是預設' : '儲存並開始'}</button>
-        <button class="primary" disabled={invalidSettings} onclick={() => draft && onapply({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, id: 'draft', name: name.trim() || customPresetName })}>開始遊戲</button>
+        <button class="primary" disabled={invalidSettings} onclick={previewDraft}>預覽設定</button>
         {#if matchingPreset}
           <a class="text-button editor-batch-action" href={batchUrl(matchingPreset)}>前往批量生成</a>
         {:else}

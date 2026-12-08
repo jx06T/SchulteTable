@@ -22,9 +22,14 @@ export interface Preset extends Record<typeof playFlags[number], boolean> {
   waveDirection?: WaveDirection
   outline?: Outline
 }
-export const directions = { cw: '順時針', ccw: '逆時針', alternating: '各圈交錯' } as const
+export const directions = {
+  cw: '順時針', ccw: '逆時針', alternating: '相鄰圈反向',
+  differential: '同向差速', reversing: '反向・不定時換向'
+} as const
 export type RotationDirection = keyof typeof directions
-export const motionLabels = { rotate: '旋轉', drift: '漂移', scale: '縮放', wave: '波浪' } as const
+export const rotationDirectionsFor = (layout: Layout): RotationDirection[] =>
+  layout === layoutCodes.r ? ['cw','ccw','alternating','differential','reversing'] : ['cw','ccw']
+export const motionLabels = { rotate: '旋轉', drift: '漂移', scale: '縮放', wave: '波浪', shift: '間歇移位' } as const
 export type MotionStyle = keyof typeof motionLabels
 export const waveDirections = { vertical: '上下擺動', horizontal: '左右擺動', turning: '緩慢轉向' } as const
 export type WaveDirection = keyof typeof waveDirections
@@ -37,7 +42,7 @@ export function defaultMotionStyle(layout: Layout): MotionStyle {
 }
 
 export function motionStylesFor(layout: Layout): MotionStyle[] {
-  return [defaultMotionStyle(layout), 'scale', 'wave']
+  return layout === layoutCodes.s ? ['drift', 'shift', 'scale', 'wave'] : ['rotate', 'scale', 'wave']
 }
 
 export function motionStyleFor(preset: Pick<Preset, 'layout' | 'motionStyle'>): MotionStyle {
@@ -51,6 +56,7 @@ export function normalizeStoredMotionStyle(value: unknown) {
 export const defaultSpeed = 3
 export const ringSpeed = 2
 export const motionSpeeds = [0, 1, 2, 3, 4, 5]
+export const selectableSpeeds = [0, 2, 5]
 export function speedLabel(speed: number) {
   return (speed === 0 ? '0.5' : String(speed)) + ' / 5'
 }
@@ -90,6 +96,7 @@ export function validPlaySettings(preset: Preset) {
     && playFlags.every(flag => typeof preset[flag] === 'boolean')
     && (preset.speed === undefined || motionSpeeds.includes(preset.speed))
     && (preset.direction === undefined || Object.hasOwn(directions, preset.direction))
+    && (preset.layout === layoutCodes.r || (preset.direction !== 'differential' && preset.direction !== 'reversing'))
     && (preset.motionStyle === undefined || motionStylesFor(preset.layout).includes(preset.motionStyle))
     && (preset.waveDirection === undefined || Object.hasOwn(waveDirections, preset.waveDirection))
     && (preset.outline === undefined || preset.outline === 'square' || (preset.outline === 'circle' && preset.layout === '不規則多邊形'))

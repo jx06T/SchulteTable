@@ -34,7 +34,7 @@ export function boardHtml(path: string) {
         ${siteHeader({ active:'home' })}
         <main>
           <section class="interior ready-page">
-            <div class="section-heading"><h1>開局確認</h1><a class="text-button" href="/#home">返回</a></div>
+            <div class="section-heading"><h1>開局確認</h1><a class="text-button" href="/">返回</a></div>
             <aside class="settings-preview">
               <div class="preview-heading"><h2>${preset.name}</h2><span>${preset.count} 格</span></div>
               <div class="preview-hud"><span>正向計時</span></div>
@@ -54,7 +54,7 @@ export function boardHtml(path: string) {
             <noscript><p class="note">開啟 JavaScript 即可遊玩或調整設定。</p></noscript>
           </section>
         </main>
-        <footer class="site-footer"><a href="/about/">關於</a><a href="/worksheets/">批量生成</a><span>Crafted by <a href="https://github.com/jx06t">jx06t</a></span></footer>
+        <footer class="site-footer"><a href="/about">關於</a><a href="/worksheets">批量生成</a><span>Crafted by <a href="https://github.com/jx06t">jx06t</a></span></footer>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

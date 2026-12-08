@@ -2,6 +2,7 @@ import type { Preset } from './preset-config'
 import { currentLayoutVersion, isLayoutVersion, randomSeed, type LayoutVersion } from './board-layout'
 import { roundPrefix, type CompletedRound } from './round'
 import { playHash, readSettings } from './share-settings'
+import { rankedRoundId, type RankTicket } from './ranking'
 
 const storageKey = 'schulte:active-round:v1'
 export type ActiveRound = {
@@ -11,6 +12,8 @@ export type ActiveRound = {
   layoutVersion?: LayoutVersion
   openedAt: number | null
   picks: CompletedRound['picks']
+  ranked?: RankTicket
+  rankingChecked?: boolean
 }
 
 export function createActiveRound(hash: string): ActiveRound {
@@ -32,12 +35,15 @@ export function readActiveRound(hash: string, preset: Preset): ActiveRound | nul
       run.hash = hash
     }
 
+    if (run.ranked && (!rankedRoundId.test(run.ranked.id) || run.ranked.seed !== run.seed
+      || run.ranked.layoutVersion !== run.layoutVersion || !Number.isSafeInteger(run.ranked.expiresAt))) return null
     let found = 0
     let last = 0
     for (const pick of run.picks) {
       const expected = preset.reverse ? preset.count - found : found + 1
       if (!pick || pick.expected !== expected || !Number.isInteger(pick.value) || pick.value < 1 ||
-        pick.value > preset.count || !Number.isFinite(pick.ms) || pick.ms < last) return null
+        pick.value > preset.count || !Number.isFinite(pick.ms) || pick.ms < last
+        || (run.ranked && (pick.index === undefined || !Number.isInteger(pick.index) || pick.index < 0 || pick.index >= preset.count))) return null
       if (pick.value === expected) found++
       last = pick.ms
     }

@@ -9,9 +9,21 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "html_handling": "auto-trailing-slash",
+    "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/share/*"]
+    "run_worker_first": ["/share/*", "/api/*"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "schulte-db",
+      "database_id": "8e8306d1-fc38-48d5-8375-1299cb931e6f"
+    }
+  ],
+  "vars": { "RANKED_SUBMISSIONS": "enabled" },
+  "ratelimits": [
+    { "name": "WRITE_RATE", "namespace_id": "80640831", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true, "head_sampling_rate": 0.1 }
 }

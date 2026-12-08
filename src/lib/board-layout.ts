@@ -1,14 +1,15 @@
 import { defaultDirection, defaultSpeed, motionStyleFor, type Preset } from './preset-config'
+import { freeScatterShift, scatterShift } from './scatter-shift'
 
 export const boardSize = 256
 const middle = boardSize / 2
 type Point = [number, number]
-export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point }
-type BoardSettings = Pick<Preset, 'layout' | 'count' | 'outline'>
-export type LayoutVersion = 1 | 2 | 3
-export const currentLayoutVersion: LayoutVersion = 3
+export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point; positionAt?: (elapsed: number) => Point; reversalAt?: (seconds: number) => number }
+type BoardSettings = Pick<Preset, 'layout' | 'count' | 'outline' | 'motionStyle' | 'speed' | 'direction'> & Partial<Pick<Preset, 'motion'>>
+export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6
+export const currentLayoutVersion: LayoutVersion = 6
 export function isLayoutVersion(value: unknown): value is LayoutVersion {
-  return value === 1 || value === 2 || value === 3
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6
 }
 export type Pose = { angle: number; dx: number; dy: number; scaleX: number; scaleY: number }
 export const still: Pose = { angle: 0, dx: 0, dy: 0, scaleX: 1, scaleY: 1 }
@@ -43,7 +44,28 @@ function squareCells(count: number, version: LayoutVersion): Cell[] {
 const ringSizes: Record<number, number[]> = {
   13: [4,8], 25: [8,16], 37: [6,12,18], 49: [8,16,24], 61: [6,12,18,24]
 }
-function ringCells(count: number): Cell[] {
+function reversalSchedule(seed: number) {
+  const random = randomFrom(seed)
+  const legs = Array.from({length:64},(_,index) => ({ duration:2.8+random()*5.6, sign:index%2 ? -1 : 1 }))
+  const period = legs.reduce((sum,leg) => sum+leg.duration,0)
+  const displacement = legs.reduce((sum,leg) => sum+leg.sign*(leg.duration-.7),0)
+  return (seconds: number) => {
+    let time = seconds%period
+    let position = Math.floor(seconds/period)*displacement
+    for (const {duration,sign} of legs) {
+      if (time >= duration) {
+        position += sign*(duration-.7)
+        time -= duration
+        continue
+      }
+      const coast = Math.max(0,time-.7)
+      const distance = time < .7 ? time*time/1.4 : .35+coast-Math.max(0,time-duration+.7)**2/1.4
+      return position+sign*distance
+    }
+    return position
+  }
+}
+function ringCells(count: number, reversalAt?: Cell['reversalAt']): Cell[] {
   const rings = ringSizes[count], step = 118 / (rings.length + .6)
   let inner = step * .6
   const cells: Cell[] = [{ center: [middle,middle], path: circle([middle,middle],inner), fontSize: step*.54 }]
@@ -54,7 +76,7 @@ function ringCells(count: number): Cell[] {
       const a = index * 2*Math.PI/amount - Math.PI/2, b = a + 2*Math.PI/amount
       cells.push({
         path: `M${polar(a,inner)}L${polar(a,outer)}A${outer},${outer} 0 0 1 ${polar(b,outer)}L${polar(b,inner)}A${inner},${inner} 0 0 0 ${polar(a,inner)}Z`,
-        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring
+        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring, reversalAt
       })
     }
     inner = outer
@@ -208,11 +230,25 @@ function scatterCells(count: number, seed: number, version: LayoutVersion): Cell
   return centers.map(center => ({ center, path: circle(center,radius), fontSize: radius*.94, travel, radius }))
 }
 
-export function boardCells({ layout, count, outline }: BoardSettings, seed: number, version: LayoutVersion = currentLayoutVersion): Cell[] {
+export function boardCells({ layout, count, outline, motion, motionStyle, speed, direction }: BoardSettings, seed: number, version: LayoutVersion = currentLayoutVersion): Cell[] {
   if (layout === '經典方格') return squareCells(count,version)
-  if (layout === '同心圓環') return ringCells(count)
+  if (layout === '同心圓環') return ringCells(count,version >= 4 && direction === 'reversing' ? reversalSchedule(seed) : undefined)
   if (layout === '蜂巢') return honeycombCells(count,version)
-  if (layout === '隨機散佈') return scatterCells(count,seed,version)
+  if (layout === '隨機散佈') {
+    if (motion && motionStyle === 'shift') {
+      const radius = 78/Math.ceil(Math.sqrt(count))
+      if (version >= 6) {
+        const cells = scatterCells(count,seed,version)
+        const positionAt = freeScatterShift(cells.map(cell => cell.center),radius,boardSize,speed ?? defaultSpeed,randomFrom(seed ^ 0x7f4a7c15))
+        return cells.map((cell,index) => ({...cell,positionAt:elapsed => positionAt(index,elapsed)}))
+      }
+      const { centers, positionAt } = scatterShift(count,radius,boardSize,speed ?? defaultSpeed,randomFrom(seed),version)
+      return centers.map((center,index) => ({
+        center, path:circle(center,radius), radius, fontSize:radius*.94, positionAt:elapsed => positionAt(index,elapsed)
+      }))
+    }
+    return scatterCells(count,seed,version)
+  }
   return outline === 'circle' ? circularIrregularCells(count,seed) : irregularCells(count,seed,version)
 }
 
@@ -221,6 +257,10 @@ export function cellPose(preset: Preset, cell: Cell, index: number, elapsed: num
   const speed = preset.speed ?? defaultSpeed
   const style = motionStyleFor(preset)
   const time = elapsed/1000 * (.65 + speed*.35)
+  if (style === 'shift' && cell.positionAt) {
+    const [x,y] = cell.positionAt(elapsed)
+    return { ...still, dx:x-cell.center[0], dy:y-cell.center[1] }
+  }
   if (style === 'drift') {
     const phase = index*2.39996, travel = cell.travel ?? 0
     return { ...still, dx: Math.sin(time+phase)*travel, dy: Math.cos(time+phase)*travel }
@@ -245,9 +285,17 @@ export function cellPose(preset: Preset, cell: Cell, index: number, elapsed: num
   }
   if (preset.layout === '同心圓環' && cell.ring === undefined) return still
   const mode = preset.direction ?? defaultDirection
-  const reverse = mode === 'ccw' || (mode === 'alternating' && (cell.ring ?? 0)%2 === 1)
+  const ring = cell.ring ?? 0
+  const reverse = mode === 'ccw' || ((mode === 'alternating' || mode === 'reversing') && ring%2 === 1)
+  const seconds = elapsed/1000
+  let angle = seconds*(6+speed*6)
+  if (mode === 'differential') angle *= .8+ring*.2
+  if (mode === 'reversing') {
+    const halfCycle = 5
+    angle = (6+speed*6)*(cell.reversalAt?.(seconds) ?? halfCycle/Math.PI*Math.sin(seconds*Math.PI/halfCycle))
+  }
   const scale = cell.rotationScale ?? 1
-  return { ...still, angle: (reverse ? -1 : 1)*elapsed/1000*(6+speed*6), scaleX: scale, scaleY: scale }
+  return { ...still, angle: (reverse ? -1 : 1)*angle, scaleX: scale, scaleY: scale }
 }
 
 export function poseTransform(pose: Pose) {

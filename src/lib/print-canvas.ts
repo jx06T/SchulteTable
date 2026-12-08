@@ -4,8 +4,9 @@ export function printCanvas(width: number, height: number, scale = 1) {
   const canvas = document.createElement('canvas')
   canvas.width = width*scale
   canvas.height = height*scale
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas unavailable')
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas unavailable')
+  const ctx = context
   const theme = getComputedStyle(document.documentElement)
   const color = (token: string) => theme.getPropertyValue('--color-'+token).trim()
   const ink = color('ink'), paper = color('paper'), active = color('active'), accent = color('accent'), muted = color('muted')

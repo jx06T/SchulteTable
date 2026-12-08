@@ -40,17 +40,23 @@
 
 遊戲用 Paper.js 繪圖。指標按下時從當時的畫布邊界換算座標，再命中 Paper.js 繪出的輪廓。透明 SVG 只提供鍵盤焦點與可存取名稱。指標、Enter 與空白鍵共用選格判定。記憶作答階段使用格子位置命名。
 
-棋盤的開局確認使用 `/boards/<棋盤代碼>/`。自訂配置以查詢參數帶入，進入遊玩後沿用棋盤路徑並加上 `#play`。分頁的 `sessionStorage` 保存進行中對局的種子、開場時間與作答紀錄；同分頁重整後由原種子重建，時間以原開場時間為準。完成、超時或放棄後清除進行中狀態；只有完成的對局寫入歷史。首頁的上一輪配置另存在本機，可再次使用或加入預設。
+棋盤的開局確認使用 `/boards/<棋盤代碼>`。自訂配置以查詢參數帶入，遊玩路徑為 `/boards/<棋盤代碼>/play`。個人成績使用 `/me`。Cloudflare Static Assets 將舊尾斜線網址轉到無尾斜線網址，前端接續舊的 `#play` 和 `#history`。遊玩與個人成績頁面標記為 `noindex`。
+
+分頁的 `sessionStorage` 保存進行中對局的種子、開場時間與作答紀錄。同分頁重整後由原種子重建，時間以原開場時間為準。完成、超時或放棄後清除進行中狀態，只有完成的對局寫入歷史。首頁的上一輪配置另存在本機，可再次使用或加入預設。
 
 遊戲首頁、關於、批量練習單及五種棋盤的開局確認都是 Vite 靜態多頁入口。`src/lib/board-pages.ts` 保存各棋盤網址和中英文介紹，`site/board-html.ts` 在建置時生成開局確認的 HTML 和棋盤預覽。遊戲首頁與棋盤入口共用同一個 Svelte 應用，批量練習單由獨立的 Svelte 應用提供。單張與批量練習單、結果分享圖都直接用 Canvas 生成 PNG。PDF 以相同練習單圖片排版，依每頁一張或兩張使用 A4 直式或橫式。
 
 正式建置預設使用 `https://schulte.jx06t.com`，可用 `VITE_SITE_URL` 指定公開站點的 HTTPS origin。Vite 用同一站址產生各頁的 `og:url`、`og:image`、canonical、`sitemap.xml` 與 `robots.txt`。連結預覽使用 `public/social-card.png`。遊戲設定連結與練習單 QR Code 都開啟開局確認頁。
 
-Workers Static Assets 提供同一份 Vite `dist/`。`wrangler.jsonc` 會執行 `npm run build:worker`，讓「分享結果」附上 `/share/` 成績網址。Worker 使用共用的預設編碼讀取棋盤設定與用時，回傳該局的 OG 描述，再讓使用者直接進入同一設定的開局確認。個人成績網址使用 `noindex`，sitemap 收錄公開介紹及工具頁。一般 `npm run build` 則用開局確認網址分享結果。`npm run dev:worker` 可在本機驗證完整分享流程，`npm run check:worker` 會重新產生 Worker 綁定型別並檢查程式碼。
+Workers Static Assets 提供 Vite 的 `dist/`。選擇分享時，`POST /api/shared-results` 會把玩法、棋盤快照、用時、誤點和暱稱存到 D1，回傳 `/share/r-…` 短網址。Worker 使用同一筆資料產生成績的 OG 文字，並提供給瀏覽器重建分享圖。相同內容會重用既有短網址。分享頁和個人成績使用 `noindex`，sitemap 收錄公開介紹及工具頁。
+
+現有分享快照的相容性、官方榜的參賽規則、最佳紀錄與百分位的建議資料模型，見[D1 成績分享審查與最佳紀錄實作計畫](./d1-records.md)。
+
+首次本機開發先執行 `npx wrangler d1 migrations apply schulte-db --local`，再用 `npm run dev:worker` 測試分享與排行榜。Vite 開發伺服器會把 `/api` 轉送到預設的 Wrangler 連接埠 8787。`npm run check:worker` 會重新產生 Worker 綁定型別並檢查程式碼。
 
 本機儲存先用 `localStorage`。自訂 preset 與成績用不同的鍵前綴，資料帶 schema 版本；每個 preset、每局成績各有 ID，重試寫入同一局使用原 ID。刪除或改名 preset 不影響成績快照。遇到容量不足或儲存受限時，保留本局結果並在結果頁提示本機儲存失敗。
 
-PWA 可在同一份 Vite 靜態產物上加入離線資產快取，版本更新可在一局結束後套用。遊戲流程與計分都在瀏覽器完成，日後若加入帳號同步，可從儲存模組接入遠端服務。
+符合官方規則的對局由 Worker 核發排名憑證，瀏覽器完局後用原始格子選取順序做自動提交，D1 依每榜每位玩家的最佳計算名次。持有憑證的待送成績可在連線後重試。PWA 可在同一份 Vite 靜態產物上加入離線資產快取，版本更新可在一局結束後套用。
 
 ## 首輪驗收
 

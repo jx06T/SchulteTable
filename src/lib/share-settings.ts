@@ -14,6 +14,7 @@ export function boardPath(preset: Preset, phase: 'ready' | 'play' | 'edit' | 're
   const path = boardPageFor(preset.layout)?.path ?? '/'
   const settings = encodePreset(preset)
   const search = settings.has('p') ? '' : '?'+settings
+  if (phase === 'play') return path+'/play'+search
   return path+search+(phase === 'ready' ? '' : '#'+phase)
 }
 
@@ -22,7 +23,7 @@ export function gameUrl(preset: Preset, origin: string) {
 }
 
 export function readBoardSettings(path: string, search: string) {
-  const code = boardCodeForPath(path)
+  const code = boardCodeForPath(path.replace(/\/play\/?$/,''))
   if (!code) return null
   const official = officialPresets[code]
   const params = new URLSearchParams(search)
@@ -46,5 +47,5 @@ export function recoverReadySettings(hash: string) {
 }
 
 export function batchUrl(preset: Preset) {
-  return '/worksheets/' + readyPrefix + encodePreset(preset)
+  return '/worksheets' + readyPrefix + encodePreset(preset)
 }

@@ -1,15 +1,54 @@
-import { readSharedResult, sharedResultText, sharedResultTitle, sharedResultUrl } from '../src/lib/result-sharing'
+import { parseSharePayload, readSharedResult, sharedResultText, sharedResultTitle, sharedResultUrl, storedShareId } from '../src/lib/result-sharing'
 import { boardPath } from '../src/lib/share-settings'
+import { readResult, sharedResultsApi } from './shared-results'
+import { clearExpiredRounds, rankedRecordsApi } from './ranked-records'
+import { privateJson, randomId } from './http'
+
+function logFailure(request: Request, operation: string, status: number, error?: unknown) {
+  const requestId = request.headers.get('CF-Ray') ?? randomId()
+  const message = error instanceof Error ? error.message : ''
+  const code = /no such table/i.test(message) ? 'migration_required' : /D1_/i.test(message) ? 'd1_error' : undefined
+  console.warn(JSON.stringify({operation,status,requestId,code,error:error instanceof Error ? error.name : undefined}))
+  return requestId
+}
+
+function unavailableShare(request: Request, error?: unknown) {
+  logFailure(request,'share-page',503,error)
+  return new Response(request.method === 'HEAD' ? null : '暫時無法讀取成績，請稍後再試。',{
+    status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
+  })
+}
 
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname.startsWith('/api/')) {
+      const shares = /^\/api\/shared-results(?:\/|$)/.test(url.pathname)
+      const operation = shares ? 'shared-results' : 'ranked-records'
+      try {
+        const response = await (shares ? sharedResultsApi(request,url,env) : rankedRecordsApi(request,url,env))
+        if (response.status === 429 || response.status >= 500) logFailure(request,operation,response.status)
+        return response
+      }
+      catch (error) {
+        const requestId = logFailure(request,operation,503,error)
+        return privateJson({error:'temporarily_unavailable',requestId},503)
+      }
+    }
     if (!url.pathname.startsWith('/share/')) return env.ASSETS.fetch(request)
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null,{ status:405, headers:{ Allow:'GET, HEAD' } })
     }
 
-    const share = readSharedResult(url)
+    const id = url.pathname.slice('/share/'.length)
+    let payload: string | null = null
+    if (storedShareId.test(id)) {
+      try { payload = await readResult(env.DB,id) }
+      catch (error) { return unavailableShare(request,error) }
+    }
+    const stored = payload ? parseSharePayload(payload) : null
+    if (payload && !stored) return unavailableShare(request)
+    const share = stored ? {result:stored} : readSharedResult(url)
     if (!share) return env.ASSETS.fetch(request)
     if ('settings' in share) {
       const target = new URL(share.preset ? boardPath(share.preset) : '/#ready?',url)
@@ -28,10 +67,9 @@ export default {
     if (request.method === 'HEAD') return new Response(null,{ headers })
 
     const title = sharedResultTitle(result)
-    const description = sharedResultText(result)
-    const shareUrl = sharedResultUrl(result,url.origin)
+    const description = sharedResultText({...result,nickname:result.nickname || '匿名玩家'})
+    const shareUrl = stored ? new URL(url.pathname,url).href : sharedResultUrl(result,url.origin)
     const image = new URL('/social-card.png',url).href
-    const ready = JSON.stringify(boardPath(result.game)).replaceAll('<','\\u003c')
     return new HTMLRewriter()
       .on('title',{ element:element => { element.setInnerContent(title) } })
       .on('meta[property="og:title"]',{ element:element => { element.setAttribute('content',title) } })
@@ -39,8 +77,12 @@ export default {
       .on('meta[property="og:url"]',{ element:element => { element.setAttribute('content',shareUrl) } })
       .on('meta[property="og:image"], meta[name="twitter:image"]',{ element:element => { element.setAttribute('content',image) } })
       .on('link[rel="canonical"]',{ element:element => { element.setAttribute('href',shareUrl) } })
-      // Keep the response's OG metadata, then enter the existing readiness screen before the app mounts.
-      .on('head',{ element:element => { element.append(`<script>history.replaceState(history.state,'',${ready})</script>`,{ html:true }) } })
+      .on('head',{ element:element => {
+        if (stored && payload) element.append(`<script id="shared-result" data-id="${id}" type="application/json">${payload.replaceAll('<','\\u003c')}</script>`,{html:true})
+      } })
       .transform(new Response(page.body,{ headers }))
+  },
+  async scheduled(_event,env) {
+    await clearExpiredRounds(env.DB)
   }
 } satisfies ExportedHandler<Env>

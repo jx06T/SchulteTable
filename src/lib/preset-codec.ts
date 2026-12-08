@@ -1,13 +1,14 @@
 import {
-  customPresetName, defaultDirection, defaultLimit, defaultMemorySeconds, defaultSpeed, directions,
-  layoutCodes, motionStyleFor, officialPresets, playFlags, validPlaySettings, type Preset, type RotationDirection
+  customPresetName, defaultDirection, defaultLimit, defaultMemorySeconds, defaultSpeed,
+  layoutCodes, motionStyleFor, officialPresets, playFlags, validPlaySettings, type Preset
 } from './preset-config'
 import { ratingsFor, suggestedRatings, validRatings, type RatingScale } from './ratings'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
-const motionCodes = { s: 'scale', w: 'wave' } as const
+const motionCodes = { s: 'scale', w: 'wave', i: 'shift' } as const
 const waveCodes = { h: 'horizontal', t: 'turning' } as const
+const directionCodes = { '-': 'ccw', a: 'alternating', f: 'differential', r: 'reversing' } as const
 
 function encodeText(value: string) {
   return btoa(String.fromCharCode(...encoder.encode(value)))
@@ -47,7 +48,8 @@ function encodePlaySettings(preset: Preset) {
     }
   }
   if (preset.motion && style === 'rotate' && direction !== defaultDirection) {
-    params.set('d', direction === 'ccw' ? '-' : 'a')
+    const code = Object.entries(directionCodes).find(([, mode]) => mode === direction)?.[0]
+    if (code) params.set('d', code)
   }
   return params
 }
@@ -75,6 +77,10 @@ function encodeRules(preset: Preset) {
 
 export function rulesKey(preset: Preset) {
   return encodeRules(preset).toString()
+}
+
+export function comparisonKey(preset: Preset) {
+  return encodePlaySettings({ ...preset, showErrors:false }).toString()
 }
 
 const officialEntries = Object.entries(officialPresets)
@@ -134,9 +140,8 @@ export function decodePreset(params: URLSearchParams): Preset | null {
     }
     const direction = params.get('d')
     if (direction !== null) {
-      const code = direction === '-' ? 'ccw' : direction === 'a' ? 'alternating' : ''
-      if (!Object.hasOwn(directions,code)) return null
-      preset.direction = code as RotationDirection
+      if (!Object.hasOwn(directionCodes,direction)) return null
+      preset.direction = directionCodes[direction as keyof typeof directionCodes]
     }
     playFlags.forEach((flag, index) => { preset[flag] = !!(flags & (1 << index)) })
     const ratingCode = params.get('r')

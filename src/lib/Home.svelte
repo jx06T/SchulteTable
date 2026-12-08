@@ -2,11 +2,16 @@
   import BoardDiagram from './BoardDiagram.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Icon from './Icon.svelte'
-  import { builtins, customPresetName, range, rulesKey, type Preset } from './presets'
+  import { customPresetName, range, rulesKey, type Preset } from './presets'
+  import { homeCategories, officialByPresetId, officialRankedPresets, presetDisplayName, type HomeCategory } from './official-challenges'
+  import { motionSummary } from './preset-summary'
 
-  let { saved, current, lastConfig, randomized, onchoose, onrandom, onedit, onconfirm, onadd, onremove }: {
+  let { saved, homeOptions, category, oncategory, current, lastConfig, randomized, onchoose, onrandom, onedit, onconfirm, onadd, onremove }: {
     saved: Preset[]
-    current: Preset
+    homeOptions: Preset[]
+    category: HomeCategory
+    oncategory: (category: HomeCategory) => void
+    current: Preset | null
     lastConfig: Preset | null
     randomized: boolean
     onchoose: (preset: Preset) => void
@@ -21,6 +26,7 @@
   let presetNameDialog = $state<HTMLDialogElement>()
   let pendingRemoval = $state<Preset | null>(null)
   const icons: Record<Preset['layout'], string> = { 經典方格: '▦', 同心圓環: '◎', 蜂巢: '⬡', 不規則多邊形: '⬠', 隨機散佈: '◌' }
+  const categories = Object.keys(homeCategories) as HomeCategory[]
 
   function openPresetName(previous: Preset) {
     presetName = previous.name === customPresetName ? '' : previous.name
@@ -39,12 +45,21 @@
   }
 </script>
 
-{#snippet presetRow(preset: Preset, official: boolean)}
-  <div class="preset-row">
-    <button class="preset" aria-pressed={current.id === preset.id} onclick={() => onchoose(preset)}>
+{#snippet presetRow(preset: Preset)}
+  {@const official = category === 'custom' ? undefined : officialByPresetId.get(preset.id)}
+  <div class="preset-row" class:official-preset-row={!!official}>
+    <button class="preset" aria-pressed={current?.id === preset.id} onclick={() => onchoose(preset)}>
       <span class="preset-badge">{official ? '官方' : '自訂'}</span>
       <span class="glyph" aria-hidden="true">{#if preset.layout === '隨機散佈'}<Icon name="scatter"/>{:else}{icons[preset.layout]}{/if}</span>
-      <strong>{preset.name}</strong><span class="quantity">{preset.count} 格</span>
+      {#if official}
+        <span class="preset-name-with-note">
+          <strong>{official.title}</strong>
+          <small>{official.feature ?? motionSummary(preset)}</small>
+        </span>
+      {:else}
+        <strong>{preset.name}</strong>
+      {/if}
+      <span class="quantity">{preset.count} 格</span>
     </button>
     {#if !official}
       <button class="text-button preset-meta" aria-label={'移除預設「' + preset.name + '」'} onclick={() => pendingRemoval = preset}>移除</button>
@@ -59,26 +74,32 @@
 <div class="selection">
   <section class="preset-panel">
     <div class="section-heading"><h2>選擇棋盤</h2><button class="text-button" onclick={onedit}>＋ 自訂設定</button></div>
-    {#each builtins as preset (preset.id)}
-      {@render presetRow(preset, true)}
-    {/each}
-    <div class="preset-row">
-      <button class="preset" aria-pressed={randomized} onclick={onrandom}>
-        <span class="preset-badge">官方</span>
-        <span class="glyph"><Icon name="shuffle"/></span>
-        <strong>隨機模式</strong><span class="quantity" aria-hidden="true">{randomized ? '重抽' : '抽選'}</span>
-      </button>
+    <div class="home-categories" role="radiogroup" aria-label="棋盤分類">
+      {#each categories as option (option)}
+        <label>
+          <input class="sr-only" type="radio" name="home-category" value={option} checked={category === option} onchange={() => oncategory(option)}>
+          <span>{homeCategories[option]}</span>
+        </label>
+      {/each}
     </div>
-    {#each saved as preset (preset.id)}
-      {@render presetRow(preset, false)}
-    {/each}
+    <div class="home-options">
+      {#each homeOptions as preset (preset.id)}
+        {@render presetRow(preset)}
+      {:else}
+        <p class="note home-options-empty">還沒有自訂預設。可從「自訂設定」建立一個棋盤。</p>
+      {/each}
+    </div>
     {#if lastConfig}
       {@const previous = lastConfig}
       {@const previousKey = rulesKey(previous)}
-      {@const alreadySaved = [...builtins, ...saved].some(preset => rulesKey(preset) === previousKey)}
+      {@const alreadySaved = [...officialRankedPresets, ...saved].some(preset => rulesKey(preset) === previousKey)}
       <div class="preset-row recent-row">
-        <button class="preset" aria-pressed={current.id === previous.id} onclick={() => onchoose(previous)}>
-          <strong>上一輪配置 <small>{previous.name}</small></strong><span class="quantity">{previous.count} 格</span>
+        <button class="preset" aria-pressed={current?.id === previous.id} onclick={() => onchoose(previous)}>
+          <span class="preset-name-with-note">
+            <strong>上一輪配置</strong>
+            <small>{presetDisplayName(previous)}</small>
+          </span>
+          <span class="quantity">{previous.count} 格</span>
         </button>
         {#if !alreadySaved}
           <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>加入</button>
@@ -95,18 +116,27 @@
         </form>
       </dialog>
     {/if}
+    <div class="preset-row random-row">
+      <button class="preset" aria-pressed={randomized} onclick={onrandom}>
+        <span class="glyph" aria-hidden="true"><Icon name="shuffle"/></span>
+        <strong>隨機模式</strong><span class="quantity">{randomized ? '重抽' : '抽選'}</span>
+      </button>
+    </div>
   </section>
   <section class="preview-panel">
-    <div class="preview-heading"><h2>棋盤預覽</h2><span>{randomized ? '隨機模式' : current.name}</span></div>
+    <div class="preview-heading"><h2>棋盤預覽</h2><span>{randomized ? '隨機模式' : current && presetDisplayName(current)}</span></div>
     {#if randomized}
       <div class="sample-image random-preview" role="img" aria-label="隨機棋盤尚未揭曉"><span aria-hidden="true">?</span></div>
-    {:else}
+    {:else if current}
       <div class="sample-image home-sample"><BoardDiagram preset={current}/></div>
       <p class="summary" aria-live="polite">{current.count} 格　·　{range(current).join(' → ')}　·　{current.motion ? '動態' : '靜止'}{current.countdown ? '　·　限時 ' + current.limit + ' 秒' : ''}{current.memory ? '　·　記憶 ' + current.seconds + ' 秒' : ''}</p>
+    {:else}
+      <div class="sample-image"><p class="note">選擇棋盤後即可預覽。</p></div>
     {/if}
-    <button class="primary start" onclick={() => onconfirm(current)}>確認棋盤 <Icon name="arrow"/></button>
+    {#if current}<button class="primary start" onclick={() => current && onconfirm(current)}>確認棋盤 <Icon name="arrow"/></button>{/if}
   </section>
 </div>
+<p class="note home-intro">舒爾特方格是依序尋找數字的視覺搜尋遊戲。可以從經典 5×5 開始，也能試試圓環、蜂巢等不同棋盤。</p>
 {#if pendingRemoval}
   <ConfirmDialog title="移除自訂預設？" confirmText="移除預設" onconfirm={confirmRemoval} oncancel={() => pendingRemoval = null}>將從這台裝置移除「{pendingRemoval.name}」。</ConfirmDialog>
 {/if}

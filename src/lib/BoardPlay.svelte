@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { boardCells, boardSize, cellPose, poseTransform, shuffledValues } from './board-layout'
+  import { boardCells, boardSize, cellPose, posedCenter, poseTransform, shuffledValues } from './board-layout'
   import { clock, type RoundPreview, type CompletedRound } from './round'
   import { saveActiveRound, type ActiveRound } from './active-round'
   import { gameUrl } from './share-settings'
@@ -8,6 +8,7 @@
   import { ratingsFor } from './ratings'
   import { range, symbol, type Preset } from './presets'
   import type { drawBoard } from './board-renderer'
+  import { openingDuration } from './ranking'
 
   let {game,run,onfinish,onrestart}: {game:Preset;run:ActiveRound;onfinish:(r:RoundPreview)=>void;onrestart:()=>void} = $props()
   const checkpoint = untrack(() => run)
@@ -19,8 +20,8 @@
   const found = new Set(picks.filter(pick => pick.value === pick.expected).map(pick => pick.value))
   const segments = 10
   const swapInterval = 50
-  const countInterval = 650
-  const countdownDuration = 3 * countInterval
+  const countdownDuration = openingDuration
+  const countInterval = countdownDuration / 3
   let canvas: HTMLCanvasElement
   let renderer: ReturnType<typeof drawBoard> | undefined
   let captureResult: (() => string) | undefined
@@ -119,7 +120,7 @@
     elapsed = now - began
     if (game.countdown && elapsed >= game.limit*1000) { finish('expired'); return }
     const value = values[index]
-    picks.push({ value, expected, ms:elapsed })
+    picks.push({ value, expected, ms:elapsed, index })
     dirty = true
     if (value !== expected) {
       errors++
@@ -148,7 +149,8 @@
     } : undefined
     let image = ''
     try { image = captureResult?.() ?? '' } catch { /* The round can still be saved. */ }
-    onfinish({game:settings,elapsed,image,expired:status==='expired',abandoned:status==='abandoned',found:completed,errors,record})
+    onfinish({game:settings,elapsed,image,expired:status==='expired',abandoned:status==='abandoned',found:completed,errors,record,
+      board:{seed,values,layoutVersion:checkpoint.layoutVersion}})
   }
 
   function press(event: PointerEvent) {
@@ -189,7 +191,6 @@
   <div class="section-heading"><h1>{game.name}</h1><span>{game.layout === '經典方格' ? Math.sqrt(game.count) + ' × ' + Math.sqrt(game.count) : game.count + ' 格'}</span></div>
   <div class="section-heading play-status">
     <span>{range(game).join(' → ')}{#if game.showTarget && phase === 'play'} · 找 {symbol(expected,game.letters)}{/if}</span>
-    {#if game.showErrors}<small>誤點 {errors}</small>{/if}
     <strong aria-label={game.countdown ? '剩餘時間' : '經過時間'}>{clock(game.countdown ? Math.max(0,game.limit*1000-elapsed) : elapsed)}</strong>
   </div>
   <div class="play-board" class:shuffling={ready && phase === 'opening'} role="group" aria-label={game.name + '棋盤'}
@@ -198,9 +199,12 @@
     {#if phase === 'play'}
       <svg class="board-inputs" viewBox="0 0 256 256" role="group" aria-label="選擇格子">
         {#each cells as cell,index}
+          {@const pose = cellPose(game,cell,index,elapsed)}
+          {@const [x,y] = posedCenter(cell.center,pose)}
           <path d={cell.path} role="button" tabindex="0" aria-label={game.memory ? '格子 '+(index+1) : symbol(values[index],game.letters)}
-            transform={poseTransform(cellPose(game,cell,index,elapsed))}
+            transform={poseTransform(pose)}
             onkeydown={event=>key(event,index)} onclick={event=>{if (event.detail === 0) select(index)}}/>
+          {#if !game.memory}<text aria-hidden="true" {x} {y} text-anchor="middle" dominant-baseline="central" font-size={cell.fontSize*Math.min(pose.scaleX,pose.scaleY)}>{symbol(values[index],game.letters)}</text>{/if}
         {/each}
       </svg>
     {/if}
@@ -212,7 +216,7 @@
     {#each Array(segments) as _,index}<span class:filled={index < stage}></span>{/each}
   </div>
   <div class="actions"><button class="secondary" onclick={() => leaving = true}>放棄本局</button><button class="primary" onclick={onrestart}>重新開始</button></div>
-  <button class="text-button" onclick={shareGame}>分享遊戲</button>
+  <button class="text-button" onclick={shareGame}>複製挑戰連結</button>
   {#if shareMessage}<p class="note" role="status">{shareMessage}</p>{/if}
   {#if manualUrl}<input type="text" readonly value={manualUrl} aria-label="遊戲連結" onfocus={event => event.currentTarget.select()}/>{/if}
   {#if leaving}

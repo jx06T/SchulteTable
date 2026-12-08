@@ -1,4 +1,4 @@
 export const mainNavigation = [
-  { page: 'home', href: '/#home', label: '開始遊戲' },
-  { page: 'history', href: '/#history', label: '查看歷史紀錄' }
+  { page: 'home', href: '/', label: '開始遊戲' },
+  { page: 'history', href: '/me', label: '我的成績' }
 ] as const
