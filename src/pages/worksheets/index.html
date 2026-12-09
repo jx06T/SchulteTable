@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="舒爾特方格練習單生成器（Schulte Grid Generator）。批量生成隨機題目並匯出 A4 PDF，每頁一張或兩張，附評分表與線上挑戰 QR Code。">
+    <meta property="og:title" content="批量生成舒爾特方格 PDF · Schulte Table">
+    <meta property="og:description" content="選好棋盤後批量生成舒爾特方格練習單，匯出每頁一張或兩張題目的 A4 PDF。">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#ecebe6">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/src/app.css">
+    <title>舒爾特方格練習單產生器｜下載與列印 A4 PDF · Schulte Table</title>
+  </head>
+  <body>
+    <!-- content-layout -->
+      <div class="section-heading"><h1>舒爾特方格練習單產生器</h1></div>
+      <p class="page-lead">選擇棋盤，用同一套玩法批量生成隨機題目。可免費下載 1 至 20 頁 A4 PDF。</p>
+      <p class="page-lead">想指定格數或尋找順序？可先<a href="/#edit">設定自訂棋盤</a>，再前往批量生成。</p>
+      <div id="app"><!-- worksheet-preview --></div>
+      <noscript><p class="note">開啟 JavaScript 後可選擇配置與下載 PDF。上方為經典 5×5 棋盤範例。</p></noscript>
+      <article class="about-content worksheet-guide">
+        <section>
+          <h2>下載與列印練習單</h2>
+          <ol>
+            <li>選擇棋盤配置、頁數與 A4 版式。直式每頁一張，橫式每頁兩張。</li>
+            <li>按「生成並下載 PDF」。每張題目會重新抽取數字或字母的排列。</li>
+            <li>以 PDF 閱讀器開啟檔案，選 A4 紙張，依檔案方向列印。印表機有邊界時，可用「符合頁面」讓題目完整落在紙上。</li>
+          </ol>
+        </section>
+        <section>
+          <h2>可用棋盤與 QR Code</h2>
+          <p>上方會預覽目前選取的棋盤。經典方格支援 3×3 到 7×7，也可改用<a href="/guide/variants">圓環、蜂巢、多邊形或隨機散佈</a>。格數依版型而定，選字母時使用最多 26 格。</p>
+          <p>紙本題目會附尋找順序和評級表。掃描 QR Code 會開啟同設定的開局確認頁。線上開始後會生成新棋盤，並套用選定的計時和動態設定。</p>
+        </section>
+        <p><a class="text-button" href="/boards/classic">在線上玩經典舒爾特方格</a></p>
+      </article>
+    <!-- /content-layout -->
+    <script type="module" src="/src/worksheets-main.ts"></script>
+  </body>
+</html>

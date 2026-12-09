@@ -5,6 +5,7 @@
   import { customPresetName, range, rulesKey, type Preset } from './presets'
   import { homeCategories, officialByPresetId, officialRankedPresets, presetDisplayName, type HomeCategory } from './official-challenges'
   import { motionSummary } from './preset-summary'
+  import { homeGuide, homePoster } from './home-content'
 
   let { saved, homeOptions, category, oncategory, current, lastConfig, randomized, onchoose, onrandom, onedit, onconfirm, onadd, onremove }: {
     saved: Preset[]
@@ -25,8 +26,17 @@
   let presetName = $state('')
   let presetNameDialog = $state<HTMLDialogElement>()
   let pendingRemoval = $state<Preset | null>(null)
+  let optionList = $state<HTMLDivElement>()
   const icons: Record<Preset['layout'], string> = { 經典方格: '▦', 同心圓環: '◎', 蜂巢: '⬡', 不規則多邊形: '⬠', 隨機散佈: '◌' }
   const categories = Object.keys(homeCategories) as HomeCategory[]
+
+  $effect(() => {
+    if (category !== 'custom' || !optionList) return
+    const selected = optionList.querySelector('.preset[aria-pressed="true"]')
+    if (!selected) return
+    const hiddenHeight = selected.getBoundingClientRect().bottom - optionList.getBoundingClientRect().bottom
+    if (hiddenHeight > 0) optionList.scrollTop += hiddenHeight
+  })
 
   function openPresetName(previous: Preset) {
     presetName = previous.name === customPresetName ? '' : previous.name
@@ -57,7 +67,7 @@
           <small>{official.feature ?? motionSummary(preset)}</small>
         </span>
       {:else}
-        <strong>{preset.name}</strong>
+        <strong class="custom-preset-name">{preset.name}</strong>
       {/if}
       <span class="quantity">{preset.count} 格</span>
     </button>
@@ -67,10 +77,7 @@
   </div>
 {/snippet}
 
-<section class="poster" aria-label="舒爾特方格">
-  <div class="title-cut"><h1>舒爾特<span>方格</span></h1></div>
-  <div class="poster-art" aria-hidden="true"><div class="plate"></div><div class="loops"><i></i><i></i><i></i></div></div>
-</section>
+{@html homePoster}
 <div class="selection">
   <section class="preset-panel">
     <div class="section-heading"><h2>選擇棋盤</h2><button class="text-button" onclick={onedit}>＋ 自訂設定</button></div>
@@ -82,45 +89,51 @@
         </label>
       {/each}
     </div>
-    <div class="home-options">
-      {#each homeOptions as preset (preset.id)}
-        {@render presetRow(preset)}
-      {:else}
-        <p class="note home-options-empty">還沒有自訂預設。可從「自訂設定」建立一個棋盤。</p>
-      {/each}
-    </div>
-    {#if lastConfig}
-      {@const previous = lastConfig}
-      {@const previousKey = rulesKey(previous)}
-      {@const alreadySaved = [...officialRankedPresets, ...saved].some(preset => rulesKey(preset) === previousKey)}
-      <div class="preset-row recent-row">
-        <button class="preset" aria-pressed={current?.id === previous.id} onclick={() => onchoose(previous)}>
-          <span class="preset-name-with-note">
-            <strong>上一輪配置</strong>
-            <small>{presetDisplayName(previous)}</small>
-          </span>
-          <span class="quantity">{previous.count} 格</span>
-        </button>
-        {#if !alreadySaved}
-          <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>加入</button>
-        {/if}
+    {#key category}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard focus lets players scroll a long preset list directly.) -->
+      <div class="home-options" role="region" aria-label="棋盤列表" tabindex={homeOptions.length > 6 ? 0 : undefined} bind:this={optionList}>
+        {#each homeOptions as preset (preset.id)}
+          {@render presetRow(preset)}
+        {:else}
+          <p class="note home-options-empty">還沒有自訂預設。可從「自訂設定」建立一個棋盤。</p>
+        {/each}
       </div>
-      <dialog class="confirm-dialog preset-name-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
-        <h2 id="preset-name-title">加入預設</h2>
-        <form onsubmit={event => savePreviousPreset(event, previous)}>
-          <label class="form-label">預設名稱<input type="text" maxlength="32" required bind:value={presetName} placeholder="為這組設定命名"></label>
-          <div class="actions">
-            <button class="secondary" type="button" onclick={() => presetNameDialog?.close()}>取消</button>
-            <button class="primary" type="submit" disabled={!presetName.trim()}>儲存預設</button>
-          </div>
-        </form>
-      </dialog>
-    {/if}
-    <div class="preset-row random-row">
-      <button class="preset" aria-pressed={randomized} onclick={onrandom}>
-        <span class="glyph" aria-hidden="true"><Icon name="shuffle"/></span>
-        <strong>隨機模式</strong><span class="quantity">{randomized ? '重抽' : '抽選'}</span>
-      </button>
+    {/key}
+    <div class="home-shortcuts" role="group" aria-label="快速選局">
+      {#if lastConfig}
+        {@const previous = lastConfig}
+        {@const previousKey = rulesKey(previous)}
+        {@const alreadySaved = [...officialRankedPresets, ...saved].some(preset => rulesKey(preset) === previousKey)}
+        <div class="preset-row recent-row">
+          <button class="preset" aria-pressed={current?.id === previous.id} onclick={() => onchoose(previous)}>
+            <span class="glyph" aria-hidden="true"><Icon name="history"/></span>
+            <span class="preset-name-with-note">
+              <strong>上一輪配置</strong>
+              <small>{presetDisplayName(previous)}</small>
+            </span>
+            <span class="quantity">{previous.count} 格</span>
+          </button>
+          {#if !alreadySaved}
+            <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>加入</button>
+          {/if}
+        </div>
+        <dialog class="confirm-dialog preset-name-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
+          <h2 id="preset-name-title">加入預設</h2>
+          <form onsubmit={event => savePreviousPreset(event, previous)}>
+            <label class="form-label">預設名稱<input type="text" maxlength="32" required bind:value={presetName} placeholder="為這組設定命名"></label>
+            <div class="actions">
+              <button class="secondary" type="button" onclick={() => presetNameDialog?.close()}>取消</button>
+              <button class="primary" type="submit" disabled={!presetName.trim()}>儲存預設</button>
+            </div>
+          </form>
+        </dialog>
+      {/if}
+      <div class="preset-row random-row">
+        <button class="preset" aria-pressed={randomized} onclick={onrandom}>
+          <span class="glyph" aria-hidden="true"><Icon name="shuffle"/></span>
+          <strong>隨機模式</strong><span class="quantity">{randomized ? '重抽' : '抽選'}</span>
+        </button>
+      </div>
     </div>
   </section>
   <section class="preview-panel">
@@ -136,7 +149,7 @@
     {#if current}<button class="primary start" onclick={() => current && onconfirm(current)}>確認棋盤 <Icon name="arrow"/></button>{/if}
   </section>
 </div>
-<p class="note home-intro">舒爾特方格是依序尋找數字的視覺搜尋遊戲。可以從經典 5×5 開始，也能試試圓環、蜂巢等不同棋盤。</p>
+{@html homeGuide}
 {#if pendingRemoval}
   <ConfirmDialog title="移除自訂預設？" confirmText="移除預設" onconfirm={confirmRemoval} oncancel={() => pendingRemoval = null}>將從這台裝置移除「{pendingRemoval.name}」。</ConfirmDialog>
 {/if}

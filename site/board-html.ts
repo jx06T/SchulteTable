@@ -1,8 +1,9 @@
-import { sampleBoard, boardSize } from '../src/lib/board-layout'
 import { boardCodeForPath, boardPages } from '../src/lib/board-pages'
 import { officialPresets } from '../src/lib/preset-config'
 import { batchUrl, boardPath } from '../src/lib/share-settings'
-import { siteHeader } from './content-layout'
+import { siteFooter, siteHeader } from './content-layout'
+import { boardPreview } from './board-preview'
+import { presetDisplayName } from '../src/lib/official-challenges'
 
 export function boardHtml(path: string) {
   const code = boardCodeForPath(path)
@@ -10,9 +11,7 @@ export function boardHtml(path: string) {
   const page = boardPages[code]
   const preset = officialPresets[code]
   const title = `${page.title} · Schulte Table`
-  const preview = sampleBoard(preset).map(cell => `
-      <path d="${cell.path}" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="1"/>
-      <text x="${cell.center[0]}" y="${cell.center[1]}" text-anchor="middle" dominant-baseline="central" fill="var(--color-ink)" font-size="${cell.fontSize}">${cell.value}</text>`).join('')
+  const startLink = `<a class="primary start ready-start" href="${boardPath(preset,'play')}">開始遊戲</a>`
 
   return `<!doctype html>
 <html lang="zh-Hant">
@@ -34,27 +33,26 @@ export function boardHtml(path: string) {
         ${siteHeader({ active:'home' })}
         <main>
           <section class="interior ready-page">
-            <div class="section-heading"><h1>開局確認</h1><a class="text-button" href="/">返回</a></div>
+            <div class="section-heading"><h1>${preset.layout}</h1><a class="text-button" href="/">返回</a></div>
             <aside class="settings-preview">
-              <div class="preview-heading"><h2>${preset.name}</h2><span>${preset.count} 格</span></div>
-              <div class="preview-hud"><span>正向計時</span></div>
-              <figure class="sample-image">
-                <svg viewBox="0 0 ${boardSize} ${boardSize}" role="img" aria-label="${preset.layout}預覽">${preview}
-                </svg>
-              </figure>
-              <p class="summary">${preset.layout} · ${preset.motion ? '動態' : '靜止'}</p>
+              <div class="preview-heading">
+                <p class="ready-preset"><strong>${presetDisplayName(preset)}</strong></p>
+                <span class="ready-preview-meta">${preset.count} 格 · 正向計時</span>
+              </div>
+              <figure class="sample-image">${boardPreview(preset)}</figure>
             </aside>
-            <a class="primary start" href="${boardPath(preset,'play')}">開始遊戲</a>
-            <details class="rule-summary">
-              <summary>玩法細節</summary>
+            ${startLink}
+            <section class="ready-details">
+              <h2>玩法細節</h2>
               <p class="note">${page.english} · ${page.heading}</p>
               <p>${page.detail}</p>
               <p><a href="${batchUrl(preset).replaceAll('&','&amp;')}">批量生成 ${preset.name} 練習單</a></p>
-            </details>
+              <p><a href="/guide/variants">比較五種棋盤玩法</a></p>
+            </section>
             <noscript><p class="note">開啟 JavaScript 即可遊玩或調整設定。</p></noscript>
           </section>
         </main>
-        <footer class="site-footer"><a href="/about">關於</a><a href="/worksheets">批量生成</a><span>Crafted by <a href="https://github.com/jx06t">jx06t</a></span></footer>
+        ${siteFooter()}
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

@@ -44,7 +44,7 @@
 
 分頁的 `sessionStorage` 保存進行中對局的種子、開場時間與作答紀錄。同分頁重整後由原種子重建，時間以原開場時間為準。完成、超時或放棄後清除進行中狀態，只有完成的對局寫入歷史。首頁的上一輪配置另存在本機，可再次使用或加入預設。
 
-遊戲首頁、關於、批量練習單及五種棋盤的開局確認都是 Vite 靜態多頁入口。`src/lib/board-pages.ts` 保存各棋盤網址和中英文介紹，`site/board-html.ts` 在建置時生成開局確認的 HTML 和棋盤預覽。遊戲首頁與棋盤入口共用同一個 Svelte 應用，批量練習單由獨立的 Svelte 應用提供。單張與批量練習單、結果分享圖都直接用 Canvas 生成 PNG。PDF 以相同練習單圖片排版，依每頁一張或兩張使用 A4 直式或橫式。
+所有 Vite HTML 入口集中在 `src/pages/`，包含首頁、關於、指南、練習單、棋盤、自用成績與 404。`src/lib/board-pages.ts` 保存各棋盤網址和中英文介紹，`site/board-html.ts` 在建置時生成開局確認的 HTML 和棋盤預覽。Vite 依公開路徑將成品輸出到 `dist/`，由 Cloudflare 部署。遊戲首頁與棋盤入口共用同一個 Svelte 應用，批量練習單由獨立的 Svelte 應用提供。單張、批量練習單與結果分享圖都用 Canvas 生成 PNG。PDF 依每頁一張或兩張使用 A4 直式或橫式。
 
 正式建置預設使用 `https://schulte.jx06t.com`，可用 `VITE_SITE_URL` 指定公開站點的 HTTPS origin。Vite 用同一站址產生各頁的 `og:url`、`og:image`、canonical、`sitemap.xml` 與 `robots.txt`。連結預覽使用 `public/social-card.png`。遊戲設定連結與練習單 QR Code 都開啟開局確認頁。
 

@@ -14,7 +14,7 @@ function closestDistance(a: Point, b: Point, c: Point, d: Point) {
   return length(x+vx*t,y+vy*t)
 }
 
-function planTracks(positions: Point[], index: number, end: Point, gap: number, inset: number, size: number, freeTargets = false) {
+function planTracks(positions: Point[], index: number, end: Point, gap: number, inset: number, size: number, freeTargets = false, widerYield = false) {
   const start = positions[index]
   const span = distance(start,end)
   const x = (end[0]-start[0])/span, y = (end[1]-start[1])/span
@@ -25,8 +25,8 @@ function planTracks(positions: Point[], index: number, end: Point, gap: number, 
     const dx = point[0]-start[0], dy = point[1]-start[1]
     const along = dx*x+dy*y, side = dx*-y+dy*x
     if (along <= 0 || along >= span || Math.abs(side) >= clearance) continue
-    const shift = (clearance-Math.abs(side)+1)*(freeTargets && !side ? 1 : Math.sign(side))
-    if (!shift || Math.abs(shift) > gap*(freeTargets ? .72 : .43)) return
+    const shift = (clearance-Math.abs(side)+(widerYield ? .25 : 1))*(freeTargets && !side ? 1 : Math.sign(side))
+    if (!shift || Math.abs(shift) > gap*(widerYield ? 1.05 : freeTargets ? .72 : .43)) return
     const yieldPoint: Point = [point[0]-y*shift,point[1]+x*shift]
     if (yieldPoint.some(value => value < inset || value > size-inset)) return
     tracks.push({ index:other, points:[point,yieldPoint,yieldPoint,point] })
@@ -47,34 +47,48 @@ function planTracks(positions: Point[], index: number, end: Point, gap: number, 
 
 type TimedTrack = Track & Pick<Move,'start' | 'end'>
 
-export function freeScatterShift(centers: Point[], radius: number, size: number, speed: number, random: () => number) {
+function sweptPathsConflict(a: Move, b: Move, gap: number) {
+  if (!touches(a.bounds,b.bounds)) return false
+  const side = (p: Point, q: Point, r: Point) => (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
+  return a.tracks.some(first => b.tracks.some(second => {
+    if (first.index === second.index) return true
+    return first.points.slice(0,3).some((p,i) => second.points.slice(0,3).some((r,j) => {
+      const q = first.points[i+1], s = second.points[j+1]
+      if (side(p,q,r)*side(p,q,s) < 0 && side(r,s,p)*side(r,s,q) < 0) return true
+      return Math.min(closestDistance(p,q,r,r),closestDistance(p,q,s,s),
+        closestDistance(r,s,p,p),closestDistance(r,s,q,q)) < gap
+    }))
+  }))
+}
+
+export function freeScatterShift(centers: Point[], radius: number, size: number, speed: number, random: () => number, lively = false) {
   const gap = radius*2+.6
   const inset = radius+2
   const positions = [...centers]
   const timelines: TimedTrack[][] = centers.map(() => [])
-  const duration = 2650-speed*190
+  const duration = lively ? 2480-speed*140 : 2650-speed*190
   const scheduleLength = 720_000
-  const interval = () => 420+random()*1180
-  let next = 650+random()*850
+  const interval = () => lively ? 240+random()*590 : 420+random()*1180
+  let next = lively ? 360+random()*470 : 650+random()*850
   let active: Move[] = []
 
   function plan(start: number) {
     let openPath: Move | undefined
-    for (let attempt = 0; attempt < 64; attempt++) {
+    for (let attempt = 0; attempt < (lively ? 144 : 64); attempt++) {
       const index = Math.floor(random()*positions.length)
       const angle = random()*2*Math.PI
-      const span = gap*(1.2+random()*1.5)
+      const span = gap*((lively ? (positions.length <= 16 && attempt >= 96 ? 1.1 : 1.75) : 1.2)+random()*1.5)
       const origin = positions[index]
       const end: Point = [origin[0]+Math.cos(angle)*span,origin[1]+Math.sin(angle)*span]
       if (end.some(value => value < inset || value > size-inset)
         || positions.some((point,other) => other !== index && distance(end,point) < gap)) continue
-      const tracks = planTracks(positions,index,end,gap,inset,size,true)
+      const tracks = planTracks(positions,index,end,gap,inset,size,true,lively)
       if (!tracks) continue
       const bounds = moveBounds(tracks,gap/2)
-      // Each active move owns its entire swept area, including the yielding circles.
-      if (active.some(move => touches(bounds,move.bounds))) continue
       const move = {start,end:start+duration,tracks,bounds}
-      if (tracks.slice(1).some(track => distance(track.points[0],track.points[1]) >= gap*.15)) return move
+      // Disjoint swept paths can run together even when their bounding rectangles overlap.
+      if (active.some(other => lively ? sweptPathsConflict(move,other,gap) : touches(bounds,other.bounds))) continue
+      if (tracks.slice(1).some(track => distance(track.points[0],track.points[1]) >= gap*(lively ? .19 : .15))) return move
       openPath ??= move
     }
     return openPath

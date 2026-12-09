@@ -2,15 +2,17 @@
   import { layouts } from './preset-config'
   import { boardPath } from './share-settings'
   import { motionSummary, presetSetupLabel, sizeLabel } from './preset-summary'
-  import { challengesFor, difficultyNames, rankedBoardForKey, rankedChallenge, rankedSampleMinimum, type Difficulty } from './official-challenges'
+  import { challengesFor, difficultyNames, rankedBoards, rankedChallenge, topTenAchievementMinimum, type Difficulty } from './official-challenges'
   import { publicNickname } from './result-sharing'
   import { readRankingSummary, syncRankingNickname } from './ranking-client'
-  import type { Ranking, RankingSummary } from './ranking'
-  import { layoutCodes, motionStyleFor } from './preset-config'
+  import { topTenGapLabel, type Ranking, type RankingSummary } from './ranking'
+  import { layoutCodes } from './preset-config'
+  import { achievementProgress, achievementTitles } from './achievements'
   import { readNickname, nicknameSuggestion, saveNickname, downloadBackup, restoreBackup } from './player-local'
   import { clock, roundComparisonKey, type CompletedRound } from './round'
   import Rankings from './Rankings.svelte'
   import LeaderboardDirectory from './LeaderboardDirectory.svelte'
+  import RoundShareCard from './RoundShareCard.svelte'
   import RoundSheet from './RoundSheet.svelte'
 
   type Group = { key: string; best: CompletedRound; rounds: CompletedRound[] }
@@ -32,12 +34,12 @@
       .map((name,index) => ({ rank:index+1,name,elapsed:15620+index*350 })),
     personal:{boardKey:'g-easy@1',count:46,rank:13,elapsed:20400,percentile:72,bestRoundId:'',listed:false,nickname:''}
   }
-  let requestedBoard = $derived(rankedBoardForKey(params.get('board') ?? ''))
+  let requestedBoard = $derived(rankedBoards.get(params.get('board') ?? ''))
   let summary = $state<RankingSummary>()
   let summaryFailed = $state(false)
-  let highest = $derived(summary?.personal.filter(row => row.percentile !== null)
+  let highest = $derived(summary?.personal.filter(row => row.percentile !== null && rankedBoards.has(row.boardKey))
     .sort((a,b) => b.percentile!-a.percentile! || (a.rank ?? Infinity)-(b.rank ?? Infinity) || b.count-a.count)[0])
-  let highestBoard = $derived(highest && rankedBoardForKey(highest.boardKey))
+  let highestBoard = $derived(highest && rankedBoards.get(highest.boardKey))
   let personalByBoard = $derived(new Map(summary?.personal.map(row => [row.boardKey,row])))
   let tab = $derived(requestedBoard || params.get('view') === 'rankings' ? 'rankings'
     : params.get('view') === 'achievements' ? 'achievements' : params.get('view') === 'data' ? 'data' : 'records')
@@ -54,9 +56,8 @@
     return [...bySetup.values()]
   })
   let group = $derived(groups.find(entry => entry.key === params.get('setup')))
-  let officialCompleted = $derived(new Set(rounds.filter(round => rankedChallenge(round.game)).map(round => round.game.layout)).size)
-  let nextBoard = $derived(layouts.find(layout => !rounds.some(round => round.game.layout === layout && rankedChallenge(round.game))) ?? layoutCodes.g)
-  let dynamicCount = $derived(new Set(rounds.filter(round => round.game.motion).map(round => motionStyleFor(round.game))).size)
+  let progress = $derived(achievementProgress(rounds))
+  let nextBoard = $derived(layouts.find(layout => !progress.officialLayouts.has(layout)) ?? layoutCodes.g)
   function challengePath(layout: typeof layouts[number], difficulty: Difficulty) {
     const entries = challengesFor(layout)
     return boardPath((entries.find(entry => entry.difficulty === difficulty) ?? entries[0]).preset)
@@ -151,14 +152,14 @@
 
   {#if tab === 'achievements'}
     <div class="achievement-grid">
-      {@render achievement('1','首局完成','完成任一棋盤。',rounds.length > 0,'開始遊戲','/')}
-      {@render achievement('◎','零誤點完成','完成一局，且沒有誤點。',rounds.some(round => errors(round) === 0),'試試靜止的蜂巢棋盤',challengePath(layoutCodes.h,'easy'))}
-      {@render achievement('5','五種官方棋盤',`完成五種官方棋盤各一局 · ${officialCompleted}／5`,officialCompleted === layouts.length,'試玩'+nextBoard,challengePath(nextBoard,'easy'))}
-      {@render achievement('49','滿格搜索','完成 7×7 經典方格。',rounds.some(round => round.game.layout === layoutCodes.g && round.game.count === 49),'挑戰經典方格 · 超難',challengePath(layoutCodes.g,'expert'))}
-      {@render achievement('↝','追蹤高手',`完成三種不同的動態玩法 · ${Math.min(3,dynamicCount)}／3`,dynamicCount >= 3,'試玩轉向波浪',boardPath(rankedBoardForKey('g-variant@1')!.preset))}
-      {@render achievement('↺','逆向追蹤','完成一局圓環不定時換向。',rounds.some(round => round.game.motion && round.game.direction === 'reversing'),'挑戰同心圓環 · 超難',challengePath(layoutCodes.r,'expert'))}
-      {@render achievement('⇄','借過一下','完成一局間歇移位的隨機散佈。',rounds.some(round => round.game.motion && motionStyleFor(round.game) === 'shift'),'試玩間歇移位',challengePath(layoutCodes.s,'expert'))}
-      {@render achievement('%','官方榜前 10%',`在至少有 ${rankedSampleMinimum} 筆有效最佳成績的官方榜進入前 10%。`,summary?.topTenUnlocked ?? false,'查看官方排行榜','/me?view=rankings')}
+      {@render achievement('1',achievementTitles.first,'完成任一棋盤。',progress.unlocked.first,'開始遊戲','/')}
+      {@render achievement('◎',achievementTitles.flawless,'完成一局，且沒有誤點。',progress.unlocked.flawless,'試試靜止的蜂巢棋盤',challengePath(layoutCodes.h,'easy'))}
+      {@render achievement('5',achievementTitles.officialLayouts,`完成五種官方棋盤各一局 · ${progress.officialLayouts.size}／5`,progress.unlocked.officialLayouts,'試玩'+nextBoard,challengePath(nextBoard,'easy'))}
+      {@render achievement('49',achievementTitles.fullGrid,'完成 7×7 經典方格。',progress.unlocked.fullGrid,'挑戰經典方格 · 超難',challengePath(layoutCodes.g,'expert'))}
+      {@render achievement('↝',achievementTitles.motion,`完成三種不同的動態玩法 · ${Math.min(3,progress.motionCount)}／3`,progress.unlocked.motion,'試玩轉向波浪',boardPath(rankedBoards.get('g-variant@1')!.preset))}
+      {@render achievement('↺',achievementTitles.reversal,'完成一局圓環不定時換向。',progress.unlocked.reversal,'挑戰同心圓環 · 超難',challengePath(layoutCodes.r,'expert'))}
+      {@render achievement('⇄',achievementTitles.shift,'完成一局間歇移位的隨機散佈。',progress.unlocked.shift,'試玩間歇移位',challengePath(layoutCodes.s,'expert'))}
+      {@render achievement('%',achievementTitles.topTen,`在至少有 ${topTenAchievementMinimum} 筆玩家最佳成績的官方榜進入前 10%。`,summary?.topTenUnlocked ?? false,'查看官方排行榜','/me?view=rankings')}
     </div>
     {#if summaryFailed}<p class="note" role="status">暫時無法讀取排名成就。</p>{/if}
   {:else if tab === 'data'}
@@ -187,27 +188,31 @@
     <section class="record-detail">
       <Rankings boardKey={requestedBoard.key} revision={rankingRevision}/>
       <div class="minor-tools">
-        <a class="primary" href={boardPath(requestedBoard.preset)} onclick={onfollow}>{requestedBoard.key === rankedChallenge(requestedBoard.preset)?.key ? '挑戰這組設定' : '挑戰新版設定'}</a>
+        <a class="primary" href={boardPath(requestedBoard.preset)} onclick={onfollow}>挑戰這組設定</a>
       </div>
     </section>
   {:else if tab === 'rankings'}
-    <LeaderboardDirectory {onfollow}/>
+    <LeaderboardDirectory revision={rankingRevision} {onfollow}/>
   {:else if group}
     {@const board = rankedChallenge(group.best.game,group.best.layoutVersion ?? 1)}
+    {@const best = group.best}
     <section class="record-detail">
-      <p class="note">{presetSetupLabel(group.best.game)}</p>
-      <button class="profile-score best-share" type="button" onclick={() => selectedRound = group?.best}><span>個人最佳<small>查看分享圖</small></span><strong>{clock(group.best.elapsed)}</strong></button>
+      <p class="note">{presetSetupLabel(best.game)}</p>
+      <section class="record-best">
+        <h2>個人最佳</h2>
+        <RoundShareCard round={best} {nickname} onname={name => nickname = name} ondetails={() => onopen(best)}/>
+      </section>
       {#if board}
         <Rankings boardKey={board.key} revision={rankingRevision}/>
       {:else}
         <p class="note">自訂設定 · 個人成績</p>
       {/if}
       <div class="minor-tools">
-        <a class="primary" href={boardPath(group.best.game)} onclick={onfollow}>再玩同設定</a>
+        <a class="primary" href={boardPath(best.game)} onclick={onfollow}>再玩同設定</a>
       </div>
     </section>
     <section class="profile-section">
-      <h2>歷次對局</h2>
+      <h2>歷次成績</h2>
       {#each group.rounds.slice(0,shown) as round (round.id)}
         <div class="profile-row">
           <span>{roundDate(round.completedAt)}</span>
@@ -216,30 +221,9 @@
           <button class="text-button" type="button" onclick={() => selectedRound = round}>查看分享圖</button>
         </div>
       {/each}
-      {#if shown < group.rounds.length}<button class="text-button" type="button" onclick={() => shown += 8}>載入更多對局</button>{/if}
+      {#if shown < group.rounds.length}<button class="text-button" type="button" onclick={() => shown += 8}>載入更多成績</button>{/if}
     </section>
   {:else}
-    <section class="ranking-overview">
-      <h2>最高百分位</h2>
-      {#if showRankingPreview}
-        <p class="note">介面預覽 · 經典 5×5 示範成績</p>
-        <Rankings preview={previewRanking}/>
-      {:else if highest && highestBoard}
-        <div class="profile-score">
-          <div>
-            <a class="text-button" href={'/me?board='+highest.boardKey} onclick={onfollow}>{highestBoard.title}</a>
-            <p>第 {highest.rank}／{highest.count} 名</p>
-          </div>
-          <div><span>快過同組</span><strong>{highest.percentile}%</strong></div>
-        </div>
-      {:else if summaryFailed}
-        <p class="note" role="status">暫時無法讀取最高百分位。</p>
-      {:else if !summary}
-        <p class="note" role="status">正在讀取最高百分位…</p>
-      {:else}
-        <p class="note">你參加的官方榜累積 {rankedSampleMinimum} 筆玩家最佳成績後，這裡會顯示你的最高百分位。</p>
-      {/if}
-    </section>
     {#if !groups.length}
       <div class="history-empty"><h2>還沒有完成的棋局</h2><p>完成一局後，就能在這裡查看同設定的最佳成績。</p></div>
       <a class="primary" href="/" onclick={onfollow}>開始遊戲</a>
@@ -263,11 +247,12 @@
                   <span class="record-time">
                     <small>個人最佳</small><strong>{clock(entry.best.elapsed)}</strong>
                     {#if standing?.rank != null}
-                      <small>第 {standing.rank}／{standing.count} 名 · 快過 {standing.percentile}%</small>
-                    {:else if standing}
-                      <small>榜單累積 {standing.count}／{rankedSampleMinimum}</small>
+                      <small>第 {standing.rank}／{standing.count} 名{standing.percentile != null ? ` · 快過 ${standing.percentile}%` : ''}</small>
+                      {#if standing.topTenGap}
+                        <small class="ranking-gap">{topTenGapLabel(standing.topTenGap)}</small>
+                      {/if}
                     {:else if labels.official && summary}
-                      <small>尚無官方最佳</small>
+                      <small>尚無排名成績</small>
                     {/if}
                   </span>
                   <span class="sr-only">查看設定紀錄</span>
@@ -278,10 +263,31 @@
         {/if}
       {/each}
     </div>
+    <section class="ranking-overview">
+      <h2>最高百分位</h2>
+      {#if showRankingPreview}
+        <p class="note">介面預覽 · 經典 5×5 示範成績</p>
+        <Rankings preview={previewRanking}/>
+      {:else if highest && highestBoard}
+        <div class="profile-score">
+          <div>
+            <a class="text-button" href={'/me?board='+highest.boardKey} onclick={onfollow}>{highestBoard.title}</a>
+            <p>第 {highest.rank}／{highest.count} 名</p>
+          </div>
+          <div><span>快過同組</span><strong>{highest.percentile}%</strong></div>
+        </div>
+      {:else if summaryFailed}
+        <p class="note" role="status">暫時無法讀取最高百分位。</p>
+      {:else if !summary}
+        <p class="note" role="status">正在讀取最高百分位…</p>
+      {:else}
+        <p class="note">你參加的官方榜有其他玩家成績時，這裡會顯示你的最高百分位。</p>
+      {/if}
+    </section>
   {/if}
 </section>
 {#if selectedRound && group}
-  <RoundSheet round={selectedRound} onclose={() => selectedRound = undefined} ondetails={() => {
+  <RoundSheet round={selectedRound} {nickname} onname={name => nickname = name} onclose={() => selectedRound = undefined} ondetails={() => {
     if (selectedRound) onopen(selectedRound)
     selectedRound = undefined
   }}/>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { clock, compareRoundTimes, type CompletedRound, type RoundPreview } from './round'
-  import { rankedChallenge, challengesFor, difficultyNames } from './official-challenges'
+  import { rankedChallenge, challengesFor, difficultyNames, similarChallenge } from './official-challenges'
   import { range } from './presets'
   import { download, imageDataUrl } from './images'
   import { resultImage } from './result-image'
@@ -60,7 +60,7 @@
       const index = options.findIndex(option => option.preset.id === official.preset.id)
       return options[index+1] ?? options.find(option => option !== official && option.difficulty === 'hard')
     }
-    return [...options].sort((a,b) => Math.abs(a.preset.count-result.game.count)-Math.abs(b.preset.count-result.game.count))[0]
+    return similarChallenge(result.game)
   })
   $effect(() => {
     const snapshot = result, heading = title, signature = nickname

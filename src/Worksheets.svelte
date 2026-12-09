@@ -5,7 +5,6 @@
   import { download } from './lib/images'
   import { builtins, readPresets, rulesKey, type Preset } from './lib/presets'
   import { readSettings, recoverReadySettings } from './lib/share-settings'
-  import { worksheetPdf } from './lib/worksheet-files'
 
   let presets = $state<Preset[]>(builtins)
   let current = $state(0)
@@ -30,6 +29,7 @@
     progress = 0
     message = ''
     try {
+      const { worksheetPdf } = await import('./lib/worksheet-files')
       const seeds = new Set<number>()
       while (seeds.size < pages*perPage) seeds.add(randomSeed())
       download(await worksheetPdf(preset,[...seeds],perPage,page=>progress=page))

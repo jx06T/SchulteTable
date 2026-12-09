@@ -62,7 +62,7 @@ export function previewOfRound(record: CompletedRound): RoundPreview {
 export function roundComparisonKey(game: Preset, layoutVersion?: LayoutVersion) {
   const key = comparisonKey(game)
   return layoutVersion && layoutVersion >= 6 && game.layout === layoutCodes.s && game.motion && motionStyleFor(game) === 'shift'
-    ? key+'&motionVersion=2' : key
+    ? key+'&motionVersion='+ (layoutVersion >= 7 ? 3 : 2) : key
 }
 
 export function compareRoundTimes(result: RoundPreview, rounds: readonly CompletedRound[]) {

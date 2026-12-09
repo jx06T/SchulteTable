@@ -4,6 +4,7 @@
   import BoardDiagram from './BoardDiagram.svelte'
   import { presetDisplayName } from './official-challenges'
   let { preset, seed, editable = true }: {preset: Preset; seed?: number; editable?: boolean} = $props()
+  let timing = $derived(preset.countdown ? '限時 ' + (preset.limit || '—') + ' 秒' : '正向計時')
   let invalid = $derived(preset.letters && preset.count > 26)
   let step = $state(0)
   let good = $state(0)
@@ -26,14 +27,26 @@
   onDestroy(() => clearTimeout(clearFlash))
 </script>
 <aside class="settings-preview">
-  <div class="preview-heading"><h2>{editable ? '即時預覽' : presetDisplayName(preset)}</h2><span>{preset.count} 格</span></div>
-  <div class="preview-hud">
-    {#if preset.showTarget && !invalid}<span class="target">找 {symbol(expected,preset.letters)}</span>{/if}
-    <span>{preset.countdown ? '剩餘 ' + (preset.limit || '—') + ' 秒' : '正向計時'}</span>
+  <div class="preview-heading">
+    {#if editable}
+      <h2>即時預覽</h2>
+      <span>{preset.count} 格</span>
+    {:else}
+      <p class="ready-preset"><strong>{presetDisplayName(preset)}</strong></p>
+      <span class="ready-preview-meta">{preset.count} 格 · {timing}</span>
+    {/if}
   </div>
+  {#if editable}
+    <div class="preview-hud">
+      {#if preset.showTarget && !invalid}<span class="target">找 {symbol(expected,preset.letters)}</span>{/if}
+      <span>{timing}</span>
+    </div>
+  {/if}
   <div class="sample-image">
     <BoardDiagram {preset} {seed} animate {good} bad={preset.flashErrors ? bad : 0} onpick={editable && !invalid ? pick : undefined}/>
   </div>
-  <p class="summary">{preset.layout} · {preset.motion ? '動態' : '靜止'}{preset.memory ? ' · 記憶 ' + preset.seconds + ' 秒' : ''}</p>
-  {#if editable && !invalid}<p class="note">可直接點選棋格試玩。</p>{/if}
+  {#if editable}
+    <p class="summary">{preset.layout} · {preset.motion ? '動態' : '靜止'}{preset.memory ? ' · 記憶 ' + preset.seconds + ' 秒' : ''}</p>
+    {#if !invalid}<p class="note">可直接點選棋格試玩。</p>{/if}
+  {/if}
 </aside>

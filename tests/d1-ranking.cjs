@@ -31,11 +31,30 @@ async function test() {
     const origin = 'https://ranking.test'
     const api = '/api/ranked-rounds'
     const leaderboard = '/api/leaderboards/g-easy@1'
+    const bestsPath = '/api/leaderboards/best'
     const get = (path, cookie = '') => mf.dispatchFetch(origin+path,{headers:{Cookie:cookie}})
     const post = (path, body, cookie = '', requestOrigin = origin) => mf.dispatchFetch(origin+path,{
       method:'POST',headers:{'Content-Type':'application/json',Origin:requestOrigin,Cookie:cookie},body:JSON.stringify(body)
     })
     const settings = 'v=2&p=g'
+    const httpAlias = await mf.dispatchFetch('http://schulte.jx06t.com/about/?utm_source=example',{redirect:'manual'})
+    assert.equal(httpAlias.status,308)
+    assert.equal(httpAlias.headers.get('Location'),'https://schulte.jx06t.com/about?utm_source=example')
+    const httpsAlias = await mf.dispatchFetch('https://schulte.jx06t.com/boards/classic/index.html?v=2&l=g',{redirect:'manual'})
+    assert.equal(httpsAlias.status,301)
+    assert.equal(httpsAlias.headers.get('Location'),'https://schulte.jx06t.com/boards/classic?v=2&l=g')
+    const guideAlias = await mf.dispatchFetch('https://schulte.jx06t.com/guide/variants/?utm_source=guide',{redirect:'manual'})
+    assert.equal(guideAlias.status,301)
+    assert.equal(guideAlias.headers.get('Location'),'https://schulte.jx06t.com/guide/variants?utm_source=guide')
+    const preview = await get('/')
+    assert.equal(preview.status,200)
+    assert.equal(preview.headers.get('X-Robots-Tag'),'noindex, follow')
+    assert.equal((await mf.dispatchFetch('https://schulte.jx06t.com/')).headers.get('X-Robots-Tag'),null)
+    const noScores = await (await get(bestsPath)).json()
+    assert.deepEqual(Object.keys(noScores).sort(),[...rankedBoards.keys()].sort())
+    assert.ok(Object.values(noScores).every(value => value === null))
+    assert.equal((await get(bestsPath+'?board=s-expert@1')).status,404)
+    assert.equal((await get(bestsPath+'?board=s-expert@2')).status,404)
     async function open(cookie = '', requestKey = randomUUID(), config = settings) {
       const response = await post(api,{settings:config,requestKey,nickname:'星星'},cookie)
       assert.equal(response.status,200,await response.clone().text())
@@ -64,6 +83,14 @@ async function test() {
     assert.equal((await post(api+'/'+first.ticket.id+'/finish',invalidOrder,first.cookie)).status,422)
     const accepted = await Promise.all([finish(first,11700),finish(first,11700)])
     for (const response of accepted) assert.deepEqual(await response.json(),{status:'accepted'})
+    const one = await (await get(leaderboard,first.cookie)).json()
+    assert.equal(one.count,1)
+    assert.equal(one.personal.rank,1)
+    assert.equal(one.personal.percentile,null)
+    assert.equal(one.personal.listed,true)
+    assert.deepEqual(one.leaders.map(entry => entry.rank),[1])
+    assert.equal((await (await get('/api/leaderboards',first.cookie)).json()).topTenUnlocked,false)
+    assert.deepEqual(await (await get(bestsPath+'?board=g-easy@1')).json(),{'g-easy@1':11700})
     assert.equal((await finish(first,12000)).status,409)
     assert.deepEqual(await (await finish(other,11742)).json(),{status:'accepted'})
     const review = await open(first.cookie)
@@ -79,30 +106,42 @@ async function test() {
     const shiftConfig = 'v=2&l=s&c=10&f=3s&a=i&m=5'
     const latestShift = await open(first.cookie,randomUUID(),shiftConfig)
     const oldShift = await open(first.cookie,randomUUID(),shiftConfig)
-    assert.equal(latestShift.ticket.boardKey,'s-expert@2')
-    assert.equal(latestShift.ticket.layoutVersion,6)
-    await db.prepare("UPDATE ranked_rounds SET board_key = 's-expert@1', layout_version = 5 WHERE id = ?")
+    assert.equal(latestShift.ticket.boardKey,'s-expert@3')
+    assert.equal(latestShift.ticket.layoutVersion,7)
+    await db.prepare("UPDATE ranked_rounds SET board_key = 's-expert@2', layout_version = 6 WHERE id = ?")
       .bind(oldShift.ticket.id).run()
     await db.batch([makeReady(latestShift.ticket.id),makeReady(oldShift.ticket.id)])
-    for (const round of [latestShift,oldShift]) {
-      const response = await post(api+'/'+round.ticket.id+'/finish',submission(round.ticket,18600,36),round.cookie)
-      assert.deepEqual(await response.json(),{status:'accepted'})
-    }
-    for (const key of ['s-expert@1','s-expert@2']) {
-      const scores = await (await get('/api/leaderboards/'+key,first.cookie)).json()
-      assert.equal(scores.count,1)
-      assert.equal(scores.personal.elapsed,18600)
-    }
+    const finishShift = round => post(api+'/'+round.ticket.id+'/finish',submission(round.ticket,18600,36),round.cookie)
+    assert.deepEqual(await (await finishShift(latestShift)).json(),{status:'accepted'})
+    assert.equal((await finishShift(oldShift)).status,422)
+    await db.batch([
+      db.prepare("UPDATE ranked_rounds SET status = 'accepted', finished_at = ?, elapsed_ms = 10000, score_ds = 100, errors = 0, submission_hash = 'legacy' WHERE id = ?")
+        .bind(Date.now(),oldShift.ticket.id),
+      db.prepare('INSERT INTO player_bests(board_key,player_id,round_id,score_ds) SELECT board_key,player_id,id,score_ds FROM ranked_rounds WHERE id = ?')
+        .bind(oldShift.ticket.id)
+    ])
+    assert.equal((await get('/api/leaderboards/s-expert@2',first.cookie)).status,404)
+    assert.equal((await get(api+'/'+oldShift.ticket.id,first.cookie)).status,404)
+    const shiftScores = await (await get('/api/leaderboards/s-expert@3',first.cookie)).json()
+    assert.equal(shiftScores.count,1)
+    assert.equal(shiftScores.personal.elapsed,18600)
+    const summary = await (await get('/api/leaderboards',first.cookie)).json()
+    assert.ok(summary.personal.some(entry => entry.boardKey === 's-expert@3'))
+    assert.ok(summary.personal.every(entry => entry.boardKey !== 's-expert@1' && entry.boardKey !== 's-expert@2'))
 
     const participants = []
     for (let i = 0; i < 28; i++) participants.push(await open())
     await db.batch(participants.map(round => makeReady(round.ticket.id)))
-    for (let i = 0; i < 27; i++) assert.equal((await finish(participants[i],12000+(i === 8 ? 7 : i)*100)).status,200)
-    const before = await (await get(leaderboard,first.cookie)).json()
-    assert.equal(before.count,29)
-    assert.equal(before.personal.rank,null)
-    assert.equal(before.personal.listed,false)
-    assert.deepEqual(before.leaders,[])
+    for (let i = 0; i < 27; i++) {
+      assert.equal((await finish(participants[i],12000+(i === 8 ? 7 : i)*100)).status,200)
+      if (i === 11 || i === 12) {
+        const ranking = await (await get(leaderboard,first.cookie)).json()
+        assert.equal(ranking.count,i+3)
+        assert.equal(ranking.leaders.length,10)
+        assert.equal((await (await get('/api/leaderboards',first.cookie)).json()).topTenUnlocked,i === 12)
+      }
+    }
+    assert.equal((await (await get(bestsPath)).json())['g-easy@1'],11700)
     assert.equal((await finish(participants[27],16000)).status,200)
     const publicResult = await get(leaderboard,first.cookie)
     assert.equal(publicResult.headers.get('Cache-Control'),'private, no-store')
@@ -110,12 +149,15 @@ async function test() {
     assert.equal(after.count,30)
     assert.equal(after.leaders.length,10)
     assert.deepEqual(after.leaders.slice(0,3).map(row => row.rank),[1,1,3])
-    assert.deepEqual(after.personal,{boardKey:'g-easy@1',count:30,rank:1,elapsed:11700,percentile:96.6,
+    assert.deepEqual(after.personal,{boardKey:'g-easy@1',count:30,rank:1,elapsed:11700,percentile:96.6,topTenGap:null,
       bestRoundId:first.ticket.id,listed:true,nickname:'星星'})
+    const chasing = await (await get('/api/leaderboards',participants[27].cookie)).json()
+    assert.equal(chasing.personal[0].topTenGap,3400)
     assert.deepEqual(Object.keys(after.leaders[0]).sort(),['elapsed','name','rank'])
     const tied = await Promise.all([7,8].map(async i => (await (await get(leaderboard,participants[i].cookie)).json()).personal))
     assert.deepEqual(tied.map(entry => entry.rank),[10,10])
     assert.equal(tied.filter(entry => entry.listed).length,1)
+    assert.equal(tied.find(entry => !entry.listed).topTenGap,100)
     assert.equal((await (await get('/api/leaderboards',first.cookie)).json()).topTenUnlocked,true)
     assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM players WHERE top_ten_at IS NOT NULL').first('n'),3)
     assert.equal((await post('/api/ranked-player',{nickname:'同名'},first.cookie)).status,204)
@@ -128,8 +170,10 @@ async function test() {
     for (const response of await Promise.all([finish(faster,8500),finish(slower,17000)])) assert.equal(response.status,200)
     const personal = async () => (await (await get(leaderboard,first.cookie)).json()).personal
     assert.equal((await personal()).elapsed,8500)
+    assert.equal((await (await get(bestsPath)).json())['g-easy@1'],8500)
     await db.prepare("UPDATE ranked_rounds SET status = 'revoked' WHERE id = ?").bind(faster.ticket.id).run()
     assert.equal((await personal()).elapsed,11700)
+    assert.equal((await (await get(bestsPath)).json())['g-easy@1'],11700)
     assert.deepEqual(await (await get(api+'/'+faster.ticket.id,first.cookie)).json(),{status:'rejected'})
 
     const legacy = {version:1,settings,status:'c',elapsed:11700,found:25,nickname:'舊成績',errors:0,

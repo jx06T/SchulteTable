@@ -3,6 +3,9 @@ import { boardPath } from '../src/lib/share-settings'
 import { readResult, sharedResultsApi } from './shared-results'
 import { clearExpiredRounds, rankedRecordsApi } from './ranked-records'
 import { privateJson, randomId } from './http'
+import { canonicalRedirects, productionOrigin } from '../src/lib/site-routes'
+
+const productionHost = new URL(productionOrigin).hostname
 
 function logFailure(request: Request, operation: string, status: number, error?: unknown) {
   const requestId = request.headers.get('CF-Ray') ?? randomId()
@@ -22,6 +25,12 @@ function unavailableShare(request: Request, error?: unknown) {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url)
+    if (url.hostname === productionHost && url.protocol === 'http:') {
+      const destination = new URL(productionOrigin)
+      destination.pathname = canonicalRedirects.get(url.pathname) ?? url.pathname
+      destination.search = url.search
+      return Response.redirect(destination,308)
+    }
     if (url.pathname.startsWith('/api/')) {
       const shares = /^\/api\/shared-results(?:\/|$)/.test(url.pathname)
       const operation = shares ? 'shared-results' : 'ranked-records'
@@ -35,7 +44,19 @@ export default {
         return privateJson({error:'temporarily_unavailable',requestId},503)
       }
     }
-    if (!url.pathname.startsWith('/share/')) return env.ASSETS.fetch(request)
+    if (!url.pathname.startsWith('/share/')) {
+      const alias = canonicalRedirects.get(url.pathname)
+      if (alias && (request.method === 'GET' || request.method === 'HEAD')) {
+        const destination = new URL(alias,url)
+        destination.search = url.search
+        return Response.redirect(destination,301)
+      }
+      const response = await env.ASSETS.fetch(request)
+      if (url.hostname === productionHost || !response.headers.get('Content-Type')?.includes('text/html')) return response
+      const preview = new Response(response.body,response)
+      preview.headers.set('X-Robots-Tag','noindex, follow')
+      return preview
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null,{ status:405, headers:{ Allow:'GET, HEAD' } })
     }
@@ -77,6 +98,7 @@ export default {
       .on('meta[property="og:url"]',{ element:element => { element.setAttribute('content',shareUrl) } })
       .on('meta[property="og:image"], meta[name="twitter:image"]',{ element:element => { element.setAttribute('content',image) } })
       .on('link[rel="canonical"]',{ element:element => { element.setAttribute('href',shareUrl) } })
+      .on('#app',{ element:element => { element.setInnerContent(description) } })
       .on('head',{ element:element => {
         if (stored && payload) element.append(`<script id="shared-result" data-id="${id}" type="application/json">${payload.replaceAll('<','\\u003c')}</script>`,{html:true})
       } })

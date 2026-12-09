@@ -2,19 +2,20 @@
   import { onMount } from 'svelte'
   import { slide } from 'svelte/transition'
   import SettingsPreview from './SettingsPreview.svelte'
-  import OfficialPresetPicker from './OfficialPresetPicker.svelte'
+  import Icon from './Icon.svelte'
   import { counts, customPresetName, defaultDirection, defaultLimit, defaultSpeed, directions, layouts, memorySeconds, rulesKey, type Preset } from './presets'
   import { defaultMotionStyle, defaultWaveDirection, motionLabels, motionStyleFor, motionStylesFor, outlineLabels, ringSpeed, rotationDirectionsFor, selectableSpeeds, speedLabel, waveDirections } from './preset-config'
-  import { difficultyNames, rankedChallenge } from './official-challenges'
+  import { rankedChallenge, similarChallenge } from './official-challenges'
   import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
   import { batchUrl } from './share-settings'
-  let { initial, fromReady, known, onsaveandstart, onsaveandbatch, onapply, oncancel }: {
+  let { initial, fromReady, known, onsaveandstart, onsaveandbatch, onapply, onchallenge, oncancel }: {
     initial: Preset
     fromReady: boolean
     known: Preset[]
     onsaveandstart: (p: Preset) => void
     onsaveandbatch: (p: Preset) => void
     onapply: (p: Preset) => void
+    onchallenge: (official: Preset, draft: Preset) => void
     oncancel: () => void
   } = $props()
   let draft = $state<Preset>()
@@ -44,6 +45,7 @@
   let invalidRatings = $derived(draft?.ratings && !validRatings(draft.ratings))
   let invalidSettings = $derived(invalid || invalidTime || invalidRatings)
   let ranked = $derived(draft && !invalidSettings ? rankedChallenge(draft) : undefined)
+  let recommendation = $derived(draft && !invalidSettings ? ranked ?? similarChallenge(draft) : undefined)
   let matchingPreset = $derived.by(() => {
     if (!draft || invalidSettings) return
     const key = rulesKey(draft)
@@ -61,10 +63,9 @@
     onSave({ ...draft, limit: draft.countdown ? draft.limit : defaultLimit, name: trimmedName })
   }
 
-  function applyOfficial(preset: Preset) {
-    draft = editorPreset(preset)
-    name = ''
-    triedSaving = false
+  function launchOfficial() {
+    if (!draft || !recommendation) return
+    onchallenge(recommendation.preset,{ ...$state.snapshot(draft), id:'draft', name:name.trim() || customPresetName })
   }
 
   function previewDraft() {
@@ -94,11 +95,7 @@
     <fieldset><legend>棋盤類型</legend><div class="choices">
       {#each layouts as layout}<button aria-pressed={draft.layout === layout} onclick={() => changeLayout(layout)}>{layout}</button>{/each}
     </div></fieldset>
-    {#key draft.layout}
-      <OfficialPresetPicker preset={draft} onapply={applyOfficial}/>
-    {/key}
     <div class="editor-layout"><div class="editor-controls">
-    <h2 class="editor-subheading">自訂設定</h2>
     <fieldset><legend>格數</legend><div class="choices">
       {#each counts[draft.layout] as size}<button aria-pressed={draft.count === size} onclick={() => { if (draft) draft.count = size }}>{size}</button>{/each}
     </div></fieldset>
@@ -174,8 +171,15 @@
     {#if invalidRatings}<p class="note" role="alert">門檻須依序增加，每格以 0.5 秒為單位，並填寫各級評價。</p>{/if}
     <label class="form-label">預設名稱<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="為這組設定命名" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
     {#if missingName}<p class="note" id="preset-name-error" role="alert">請輸入預設名稱。</p>{/if}
-    {#if !invalidSettings}
-      <p class="note ranking-note" aria-live="polite">{ranked ? `符合官方「${ranked.feature ?? difficultyNames[ranked.difficulty]}」設定 · 完成後自動提交排名` : '自訂玩法 · 只記錄個人成績'}</p>
+    {#if recommendation}
+      <div class="editor-recommendation">
+        <div aria-live="polite">
+          <p>這組配置{ranked ? '符合官方' : '接近官方'}「<strong>{recommendation.title}</strong>」{ranked ? '的排名規則' : ''}。</p>
+          <p class="ranking-note">{ranked ? '完成後自動提交排名。' : '用目前自訂配置遊玩時，只記錄個人成績。'}</p>
+        </div>
+        <button class="text-button" type="button" aria-label={'直接挑戰「' + recommendation.title + '」'}
+          onclick={launchOfficial}>直接挑戰 <Icon name="arrow"/></button>
+      </div>
     {/if}
     <div class="editor-action-area">
       <div class="actions editor-actions">

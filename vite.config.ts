@@ -1,29 +1,27 @@
-import { defineConfig, loadEnv, type Connect, type HtmlTagDescriptor, type Plugin } from 'vite'
+import { defineConfig, loadEnv, normalizePath, type Connect, type HtmlTagDescriptor, type Plugin } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwind from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
-import { relative } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { boardPages } from './src/lib/board-pages'
 import { boardHtml } from './site/board-html'
 import { applyContentLayout } from './site/content-layout'
 import { storedShareId } from './src/lib/result-sharing'
+import { canonicalRedirects, contentPages, isContentPage, playPaths, productionOrigin } from './src/lib/site-routes'
+import { homeHtml } from './site/home-html'
 
-const root = fileURLToPath(new URL('.',import.meta.url))
-const productionOrigin = 'https://schulte.jx06t.com'
+const workspaceRoot = fileURLToPath(new URL('.',import.meta.url))
+const pagesRoot = resolve(workspaceRoot,'src/pages')
 const workerOrigin = 'http://127.0.0.1:8787'
 const apiProxy = { '/api':workerOrigin }
 const pages = {
-  game:'index.html', about:'about/index.html', worksheets:'worksheets/index.html',
+  game:'index.html',
+  ...Object.fromEntries(contentPages.map(path => [path.slice(1).replaceAll('/','-'),path.slice(1)+'/index.html'])),
   ...Object.fromEntries(Object.entries(boardPages).map(([code, page]) => [`board-${code}`, page.path.slice(1)+'/index.html']))
 }
 const pagePath = (file: string) => ('/' + file.replaceAll('\\','/')).replace(/\/index\.html$/,'') || '/'
-const playPaths = Object.values(boardPages).map(page => page.path+'/play')
 const privateEntry = 'me/index.html'
 const publicFiles = new Map(Object.values(pages).map(file => [pagePath(file), file]))
-const redirects = new Map([
-  ...[...publicFiles.keys(), '/me', ...playPaths].filter(path => path !== '/').map(path => [path+'/', path] as const),
-  ['/history','/me'], ['/history/','/me']
-])
 
 function localPageRoutes(preview: boolean): Connect.NextHandleFunction {
   return (request, response, next) => {
@@ -35,7 +33,7 @@ function localPageRoutes(preview: boolean): Connect.NextHandleFunction {
     if (request.method !== 'GET' && request.method !== 'HEAD') return next()
     const path = url.split('?')[0]
     const search = url.slice(path.length)
-    const target = redirects.get(path)
+    const target = canonicalRedirects.get(path)
     if (target) {
       response.writeHead(301,{ Location:target+search })
       response.end()
@@ -57,8 +55,9 @@ function pageEntries(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html, context) {
-        const path = pagePath(relative(root,context.filename))
-        if (path === '/about' || path === '/worksheets') return applyContentLayout(html,path)
+        const path = pagePath(relative(pagesRoot,context.filename))
+        if (path === '/') return html.replace('<!-- home-shell -->',homeHtml())
+        if (isContentPage(path)) return applyContentLayout(html,path)
         return boardHtml(path) ?? html
       }
     },
@@ -71,7 +70,7 @@ function pageEntries(): Plugin {
           const source = String(shell.source).replace('<title>我的成績','<title>遊玩')
           this.emitFile({ type:'asset', fileName:path.slice(1)+'/index.html', source })
         }
-        const rules = [...redirects].map(([from,to]) => `${from} ${to} 301`).join('\n')
+        const rules = [...canonicalRedirects].map(([from,to]) => `${from} ${to} 301`).join('\n')
         this.emitFile({ type:'asset', fileName:'_redirects', source:rules+'\n' })
       }
     }
@@ -87,7 +86,7 @@ function siteMetadata(siteUrl: string | undefined): Plugin {
   return {
     name: 'schulte-site-metadata',
     transformIndexHtml(_html, context) {
-      const pathname = pagePath(relative(root,context.filename))
+      const pathname = pagePath(relative(pagesRoot,context.filename))
       if (!publicFiles.has(pathname)) return
       const devUrl = context.server?.resolvedUrls?.local[0]
       const origin = site?.origin ?? (devUrl ? new URL(devUrl).origin : undefined)
@@ -126,13 +125,19 @@ function siteMetadata(siteUrl: string | undefined): Plugin {
 }
 
 export default defineConfig(({ command, mode }) => ({
+  root:pagesRoot,
+  envDir:workspaceRoot,
+  publicDir:resolve(workspaceRoot,'public'),
   appType:'mpa',
+  resolve:{ alias:{ '/src':normalizePath(resolve(workspaceRoot,'src')) } },
   server:{ proxy:apiProxy },
   preview:{ proxy:apiProxy },
-  plugins: [svelte(), tailwind(), pageEntries(), siteMetadata(loadEnv(mode,root).VITE_SITE_URL || (command === 'build' ? productionOrigin : undefined))],
+  plugins: [svelte(), tailwind(), pageEntries(), siteMetadata(loadEnv(mode,workspaceRoot).VITE_SITE_URL || (command === 'build' ? productionOrigin : undefined))],
   build: {
+    outDir:resolve(workspaceRoot,'dist'),
+    emptyOutDir:true,
     rollupOptions: {
-      input: Object.fromEntries(Object.entries({ ...pages, me:privateEntry, notFound:'404.html' }).map(([name, file]) => [name, fileURLToPath(new URL(file,import.meta.url))]))
+      input: Object.fromEntries(Object.entries({ ...pages, me:privateEntry, notFound:'404.html' }).map(([name, file]) => [name,resolve(pagesRoot,file)]))
     }
   }
 }))

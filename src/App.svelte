@@ -9,6 +9,7 @@
   import PlayerRecords from './lib/PlayerRecords.svelte'
   import SiteFooter from './lib/SiteFooter.svelte'
   import { mainNavigation } from './lib/site-nav'
+  import { homeTitle } from './lib/home-content'
   import { boardPageFor } from './lib/board-pages'
   import { batchUrl, boardPath, playHash, readBoardSettings, readSettings, recoverReadySettings } from './lib/share-settings'
   import { clearActiveRound, createActiveRound, readActiveRound, saveActiveRound, type ActiveRound } from './lib/active-round'
@@ -17,8 +18,9 @@
   import { builtins, readPresets, removeSavedPreset, rulesKey, storagePrefix, type Preset } from './lib/presets'
   import { randomPreset } from './lib/random-preset'
   import { homeCategories, homePresets, officialByPresetId, officialRankedPresets, type HomeCategory } from './lib/official-challenges'
-  import { flushRankedRounds, getRankedTicket, queueRankedRound, receiptPrefix } from './lib/ranking-client'
+  import { flushRankedRounds, getRankedTicket, queueRankedRound, readRankingSummary, receiptPrefix } from './lib/ranking-client'
   import { readNickname } from './lib/player-local'
+  import { achievementTitles, newlyUnlocked, type Achievement } from './lib/achievements'
 
   type Page = 'home' | 'edit' | 'ready' | 'play' | 'result' | 'history' | 'share'
   let page = $state<Page>('home')
@@ -35,6 +37,7 @@
   let ready = $state<Preset | null>(null)
   let editSource = $state<Preset | null>(null)
   let editorDraft = $state<Preset | null>(null)
+  let restoredEditorDraft = $state<Preset>()
   let result = $state<RoundPreview | null>(null)
   let publicScore = $state<SharedResult>()
   let publicId = $state<string>()
@@ -43,6 +46,10 @@
   let activeRound = $state.raw<ActiveRound | null>(null)
   let preparingRanked = $state('')
   let rankingRevision = $state(0)
+  let unlocked = $state<Achievement[]>([])
+  const topTenKey = 'schulte:top-ten-achievement'
+  let knownTopTen: boolean | undefined
+  let rankAchievementCheck: Promise<void> | undefined
   let returnFromReady: 'home' | 'edit' | 'history' = 'home'
   let profileSearch = $state('')
   let recordReturn = $state('')
@@ -127,6 +134,8 @@
     }
     editSource = page === 'edit' ? preset : null
     if (page === 'edit' && editSource && !board) replaceAddress(boardPath(editSource,'edit'))
+    const editorReturn = history.state?.editorReturn
+    restoredEditorDraft = page === 'edit' && editorReturn?.path === address() ? editorReturn.draft : undefined
     if (page === 'play') {
       if (preset) {
         if (!board || !location.pathname.endsWith('/play')) replaceAddress(boardPath(preset,'play'))
@@ -135,7 +144,7 @@
     }
     const layout = (page === 'ready' ? ready : page === 'result' ? result?.game : preset)?.layout
     const title = layout && page !== 'home' && page !== 'history' ? boardPageFor(layout)?.title : undefined
-    document.title = (page === 'history' ? '我的成績' : title ?? '線上舒爾特方格') + ' · Schulte Table'
+    document.title = page === 'home' ? homeTitle : (page === 'history' ? '我的成績' : title ?? '舒爾特方格') + ' · Schulte Table'
     window.scrollTo(0, 0)
   }
   onMount(() => {
@@ -150,10 +159,15 @@
       for (const key of Object.keys(homeCategories) as HomeCategory[]) {
         if (typeof preference?.selections?.[key] === 'string') homeSelections[key] = preference.selections[key]
       }
-      if (preference?.category === 'variant') {
-        const moved = officialByPresetId.get(preference.selections?.variant)
-        category = moved?.difficulty ?? 'hard'
-        if (moved) homeSelections[category] = moved.preset.id
+      const savedCategory = preference?.category
+      const moved = category === 'custom' ? undefined : officialByPresetId.get(preference?.selections?.[savedCategory])
+      if (moved && (savedCategory === 'variant' || moved.difficulty !== category)) {
+        if (homeSelections[category] === moved.preset.id) delete homeSelections[category]
+        category = moved.difficulty
+        homeSelections[category] = moved.preset.id
+        saveHomeSelection()
+      } else if (savedCategory === 'variant') {
+        category = 'hard'
         saveHomeSelection()
       }
     } catch { /* The default selection works without storage. */ }
@@ -163,12 +177,22 @@
       if (!e.key || e.key.startsWith(storagePrefix)) saved = readPresets()
       if (!e.key || e.key.startsWith(roundPrefix)) rounds = readRounds()
       if (!e.key || e.key.startsWith(receiptPrefix)) rankingsUpdated()
+      if (e.key === topTenKey && e.newValue === 'yes') knownTopTen = true
     }
-    const flush = () => { void flushRankedRounds(rankingsUpdated) }
+    try {
+      const stored = localStorage.getItem(topTenKey)
+      knownTopTen = stored === 'yes' ? true : stored === 'no' ? false : undefined
+    } catch { /* Keep achievement state in this tab. */ }
+    const flush = () => { void flushRankedRounds(rankSubmissionUpdated) }
+    const refreshOnFocus = () => {
+      flush()
+      if (knownTopTen === false) void refreshRankAchievement()
+    }
     flush()
+    if (knownTopTen === false) void refreshRankAchievement()
     const retry = window.setInterval(flush,30000)
-    window.addEventListener('online',flush)
-    window.addEventListener('focus',flush)
+    window.addEventListener('online',refreshOnFocus)
+    window.addEventListener('focus',refreshOnFocus)
     window.addEventListener('storage', refresh)
     window.addEventListener('hashchange', syncRoute)
     window.addEventListener('popstate', syncRoute)
@@ -176,13 +200,37 @@
       window.removeEventListener('hashchange', syncRoute)
       window.removeEventListener('popstate', syncRoute)
       window.removeEventListener('storage', refresh)
-      window.removeEventListener('online',flush)
-      window.removeEventListener('focus',flush)
+      window.removeEventListener('online',refreshOnFocus)
+      window.removeEventListener('focus',refreshOnFocus)
       window.clearInterval(retry)
     }
   })
 
   function rankingsUpdated() { rankingRevision++ }
+
+  function refreshRankAchievement() {
+    if (knownTopTen === true || !navigator.onLine) return
+    rankAchievementCheck ??= readRankingSummary(AbortSignal.timeout(5000)).then(({topTenUnlocked}) => {
+      if (knownTopTen === true || typeof topTenUnlocked !== 'boolean') return
+      // The first check establishes whether this player already earned it.
+      if (topTenUnlocked && knownTopTen === false) announceAchievements(['topTen'])
+      knownTopTen = topTenUnlocked
+      try { localStorage.setItem(topTenKey,topTenUnlocked ? 'yes' : 'no') }
+      catch { /* Keep achievement state in this tab. */ }
+    }).catch(() => { /* Retry when another result is submitted or the tab regains focus. */ })
+      .finally(() => { rankAchievementCheck = undefined })
+    return rankAchievementCheck
+  }
+
+  function rankSubmissionUpdated() {
+    rankingsUpdated()
+    // A check begun before the submission may still be in flight.
+    void Promise.resolve(rankAchievementCheck).then(refreshRankAchievement)
+  }
+
+  function announceAchievements(earned: Achievement[]) {
+    if (earned.length) unlocked = [...new Set([...unlocked,...earned])]
+  }
 
   function navigate(path: string, state = history.state) {
     if (address() !== path) history.pushState(state,'',path)
@@ -294,6 +342,7 @@
     }
   }
   async function prepareRanked(checkpoint: ActiveRound, p: Preset) {
+    if (knownTopTen === undefined) void refreshRankAchievement()
     const ticket = await getRankedTicket(checkpoint,p,readNickname())
     if (activeRound !== checkpoint) return
     if (ticket) {
@@ -305,17 +354,23 @@
     saveActiveRound(checkpoint)
     preparingRanked = ''
   }
-  function start(p: Preset) {
+  function start(p: Preset, state = history.state) {
+    unlocked = []
     openPlay(p, false)
     const path = boardPath(p,'play')
-    if (address() !== path) navigate(path)
+    if (address() !== path) navigate(path,state)
     else window.scrollTo(0, 0)
+  }
+  function startFromEditor(official: Preset, draft: Preset) {
+    history.replaceState({...history.state,editorReturn:{path:address(),draft}},'')
+    start(official,{})
   }
   function finish(r: RoundPreview) {
     result = r
     const id = r.record?.id ?? activeRound?.id ?? crypto.randomUUID()
     shownResultId = id
     if (r.record) {
+      announceAchievements(newlyUnlocked(rounds,r.record))
       try {
         localStorage.setItem(roundPrefix + r.record.id, JSON.stringify(r.record))
         rounds = readRounds()
@@ -323,7 +378,7 @@
       if (activeRound?.ranked) {
         queueRankedRound(r.record,activeRound.ranked)
         rankingsUpdated()
-        void flushRankedRounds(rankingsUpdated)
+        void flushRankedRounds(rankSubmissionUpdated)
       }
     }
     if (!r.record || !rounds.some(round => round.id === id)) {
@@ -355,14 +410,14 @@
     {:else if page === 'edit'}
       <section class="interior wide">
         {#key editSource}
-          <Settings initial={editSource ?? editorDraft ?? current ?? builtins[0]} fromReady={!!editSource} {known}
-            onsaveandstart={saveAndStart} onsaveandbatch={saveAndOpenBatch} onapply={confirm} oncancel={cancelEdit}/>
+          <Settings initial={restoredEditorDraft ?? editSource ?? editorDraft ?? current ?? builtins[0]} fromReady={!!editSource} {known}
+            onsaveandstart={saveAndStart} onsaveandbatch={saveAndOpenBatch} onapply={confirm} onchallenge={startFromEditor} oncancel={cancelEdit}/>
         {/key}
       </section>
     {:else if page === 'ready'}
       {#if ready}
         {#key boardPath(ready)}
-          <Ready preset={ready} {added} onadd={() => ready && save(ready)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)} onedit={() => { if (ready) navigate(boardPath(ready,'edit')) }}/>
+          <Ready preset={ready} {added} {rankingRevision} onadd={() => ready && save(ready)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)} onedit={() => { if (ready) navigate(boardPath(ready,'edit')) }}/>
         {/key}
       {:else}
         <section class="interior"><h1>設定連結無法讀取</h1><p class="note">請選擇棋盤，或重新複製完整連結。</p><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
@@ -397,5 +452,15 @@
     {/if}
     {#if notice}<p role="status" class="notice">{notice}</p>{/if}
   </main>
+  <div role="status" class="sr-only">
+    {#if unlocked.length && page !== 'play'}解鎖成就 {unlocked.map(key => achievementTitles[key]).join('、')}{/if}
+  </div>
+  {#if unlocked.length && page !== 'play'}
+    <aside class="achievement-notice" aria-label="新解鎖成就">
+      <div><small>解鎖成就</small><strong>{unlocked.map(key => achievementTitles[key]).join('、')}</strong></div>
+      <a class="text-button" href="/me?view=achievements" onclick={event => { unlocked = []; followMenu(event) }}>查看成就</a>
+      <button class="text-button" type="button" onclick={() => unlocked = []}>關閉</button>
+    </aside>
+  {/if}
   <SiteFooter/>
 </div>

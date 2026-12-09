@@ -3,7 +3,7 @@ import { isLayoutVersion } from './board-layout'
 import { rankedChallenge } from './official-challenges'
 import { encodePreset } from './preset-codec'
 import type { Preset } from './preset-config'
-import { maxRankedDuration, maxRankedPicks, rankedRoundId, type Ranking, type RankingSummary, type RankStatus, type RankSubmission } from './ranking'
+import { maxRankedDuration, maxRankedPicks, rankedRoundId, type LeaderboardBests, type Ranking, type RankingSummary, type RankStatus, type RankSubmission } from './ranking'
 import type { CompletedRound } from './round'
 
 const outboxPrefix = 'schulte:ranking:outbox:'
@@ -124,6 +124,8 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export const readRanking = (key: string, signal: AbortSignal) => read<Ranking>('/api/leaderboards/'+key,signal)
 export const readRankingSummary = (signal: AbortSignal) => read<RankingSummary>('/api/leaderboards',signal)
+export const readLeaderboardBests = (signal: AbortSignal, board?: string) =>
+  read<LeaderboardBests>('/api/leaderboards/best'+(board ? '?'+new URLSearchParams({board}) : ''),signal)
 export const readRankStatus = (id: string, signal: AbortSignal) => read<{ status: RankStatus }>('/api/ranked-rounds/'+id,signal)
 
 export async function syncRankingNickname(nickname: string) {

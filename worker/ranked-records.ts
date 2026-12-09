@@ -1,9 +1,9 @@
-import { rankedBoardForKey, rankedChallenge, rankedSampleMinimum } from '../src/lib/official-challenges'
+import { rankedBoards, rankedChallenge, topTenAchievementMinimum } from '../src/lib/official-challenges'
 import { currentLayoutVersion, randomSeed, shuffledValues } from '../src/lib/board-layout'
 import { decodePreset } from '../src/lib/preset-codec'
 import { publicNickname } from '../src/lib/result-sharing'
 import {
-  maxRankedDuration, maxRankedPicks, openingDuration, rankWindowMs,
+  maxRankedDuration, maxRankedPicks, openingDuration, rankWindowMs, timeToPassCutoff,
   type PersonalStanding, type RankStatus, type RankTicket, type Standing
 } from '../src/lib/ranking'
 import { allowWrite, isJson, methodNotAllowed, privateJson, randomId, readJson, sameOrigin, sha256 } from './http'
@@ -14,7 +14,7 @@ type Round = {
   time_limit_ms: number; opened_at: number; expires_at: number
   status: 'open' | 'accepted' | 'review' | 'revoked'; submission_hash: string | null
 }
-type PersonalRow = { board_key: string; score_ds: number; round_id: string; count: number; rank: number; slower: number }
+type PersonalRow = { board_key: string; score_ds: number; round_id: string; count: number; rank: number; slower: number; cutoff: number | null }
 type LeaderRow = Standing & { is_personal: number }
 
 const loopback = (url: URL) => ['localhost','127.0.0.1','[::1]'].includes(url.hostname) && url.protocol === 'http:'
@@ -65,7 +65,7 @@ async function openRound(request: Request, url: URL, db: D1Database, body: Recor
 }
 
 function validatePicks(round: Round, body: Record<string,unknown>, now: number) {
-  const board = rankedBoardForKey(round.board_key)
+  const board = rankedBoards.get(round.board_key)
   const { elapsed, picks } = body
   if (!board || typeof elapsed !== 'number' || !Number.isSafeInteger(elapsed)
     || elapsed < 0 || elapsed > maxRankedDuration
@@ -129,34 +129,35 @@ function unlockTopTen(db: D1Database, key: string, now: number) {
     UPDATE players SET top_ten_board = ?1, top_ten_at = ?2
     WHERE changes() > 0 AND top_ten_at IS NULL AND (SELECT n FROM sample) >= ?3
       AND id IN (SELECT player_id FROM player_bests WHERE board_key = ?1 AND score_ds <= (SELECT score_ds FROM cutoff))`)
-    .bind(key,now,rankedSampleMinimum)
+    .bind(key,now,topTenAchievementMinimum)
 }
 
 const personalQuery = `SELECT best.board_key, best.score_ds, best.round_id,
   (SELECT COUNT(*) FROM player_bests WHERE board_key = best.board_key) AS count,
   (SELECT 1 + COUNT(*) FROM player_bests WHERE board_key = best.board_key AND score_ds < best.score_ds) AS rank,
-  (SELECT COUNT(*) FROM player_bests WHERE board_key = best.board_key AND score_ds > best.score_ds) AS slower
+  (SELECT COUNT(*) FROM player_bests WHERE board_key = best.board_key AND score_ds > best.score_ds) AS slower,
+  (SELECT CASE WHEN (best.score_ds,best.player_id) > (score_ds,player_id) THEN score_ds END
+    FROM player_bests WHERE board_key = best.board_key ORDER BY score_ds,player_id LIMIT 1 OFFSET 9) AS cutoff
   FROM player_bests AS best WHERE best.player_id = ?`
 
 function personal(row: PersonalRow): PersonalStanding {
-  const published = row.count >= rankedSampleMinimum
-  return {boardKey:row.board_key,count:row.count,elapsed:row.score_ds*100,rank:published ? row.rank : null,
-    percentile:published ? Math.round(1000*row.slower/(row.count-1))/10 : null}
+  return {boardKey:row.board_key,count:row.count,elapsed:row.score_ds*100,rank:row.rank,
+    percentile:row.count > 1 ? Math.round(1000*row.slower/(row.count-1))/10 : null,
+    topTenGap:row.cutoff !== null ? timeToPassCutoff(row.score_ds*100,row.cutoff*100) : null}
 }
 
 async function readRanking(db: D1Database, player: Player | null, key: string) {
-  if (!rankedBoardForKey(key)) return privateJson({error:'unknown_board'},404)
+  if (!rankedBoards.has(key)) return privateJson({error:'unknown_board'},404)
   const [sample,own,leaders] = await db.batch<{count:number} | PersonalRow | LeaderRow>([
     db.prepare('SELECT COUNT(*) AS count FROM player_bests WHERE board_key = ?').bind(key),
     db.prepare(personalQuery+' AND best.board_key = ?').bind(player?.id ?? '',key),
     db.prepare(`SELECT
       (SELECT 1 + COUNT(*) FROM player_bests WHERE board_key = ?1 AND score_ds < leaders.score_ds) AS rank,
       COALESCE(NULLIF(players.nickname,''),'匿名玩家') AS name, leaders.score_ds * 100 AS elapsed,
-      leaders.player_id = ?3 AS is_personal
+      leaders.player_id = ?2 AS is_personal
       FROM (SELECT player_id,score_ds FROM player_bests WHERE board_key = ?1 ORDER BY score_ds,player_id LIMIT 10) AS leaders
       JOIN players ON players.id = leaders.player_id
-      WHERE (SELECT COUNT(*) FROM player_bests WHERE board_key = ?1) >= ?2
-      ORDER BY leaders.score_ds, leaders.player_id`).bind(key,rankedSampleMinimum,player?.id ?? '')
+      ORDER BY leaders.score_ds, leaders.player_id`).bind(key,player?.id ?? '')
   ])
   const row = own.results[0] as PersonalRow | undefined
   const standings = leaders.results as LeaderRow[]
@@ -167,15 +168,29 @@ async function readRanking(db: D1Database, player: Player | null, key: string) {
   })
 }
 
+async function readLeaderboardBests(db: D1Database, key: string | null) {
+  if (key !== null && !rankedBoards.has(key)) return privateJson({error:'unknown_board'},404)
+  const keys = key === null ? [...rankedBoards.keys()] : [key]
+  const placeholders = keys.map(() => '(?)').join(',')
+  const { results } = await db.prepare(`WITH boards(board_key) AS (VALUES ${placeholders})
+    SELECT board_key, (
+      SELECT score_ds * 100 FROM player_bests
+      WHERE board_key = boards.board_key ORDER BY score_ds LIMIT 1
+    ) AS elapsed FROM boards`).bind(...keys).all<{board_key:string; elapsed:number|null}>()
+  return privateJson(Object.fromEntries(results.map(row => [row.board_key,row.elapsed])))
+}
+
 export async function rankedRecordsApi(request: Request, url: URL, env: Env) {
   const path = url.pathname
   if (path === '/api/leaderboards' || path.startsWith('/api/leaderboards/')) {
     if (request.method !== 'GET') return methodNotAllowed('GET')
+    if (path === '/api/leaderboards/best') return readLeaderboardBests(env.DB,url.searchParams.get('board'))
     const player = await readPlayer(request,url,env.DB)
     if (path !== '/api/leaderboards') return readRanking(env.DB,player,path.slice('/api/leaderboards/'.length))
-    const rows = player ? (await env.DB.prepare(personalQuery).bind(player.id).all<PersonalRow>()).results : []
+    const rows = player ? (await env.DB.prepare(personalQuery).bind(player.id).all<PersonalRow>()).results
+      .filter(row => rankedBoards.has(row.board_key)) : []
     return privateJson({personal:rows.map(personal),topTenUnlocked:!!player?.top_ten_at ||
-      rows.some(row => row.count >= rankedSampleMinimum && row.rank*10 <= row.count)})
+      rows.some(row => row.count >= topTenAchievementMinimum && row.rank*10 <= row.count)})
   }
 
   const id = /^\/api\/ranked-rounds\/([0-9a-f]{32})\/finish$/.exec(path)?.[1]
@@ -183,9 +198,9 @@ export async function rankedRecordsApi(request: Request, url: URL, env: Env) {
   if (receipt) {
     if (request.method !== 'GET') return methodNotAllowed('GET')
     const player = await readPlayer(request,url,env.DB)
-    const round = player && await env.DB.prepare('SELECT status,expires_at FROM ranked_rounds WHERE id = ? AND player_id = ?')
-      .bind(receipt,player.id).first<Pick<Round,'status'|'expires_at'>>()
-    if (!round) return privateJson({error:'unknown_round'},404)
+    const round = player && await env.DB.prepare('SELECT status,expires_at,board_key FROM ranked_rounds WHERE id = ? AND player_id = ?')
+      .bind(receipt,player.id).first<Pick<Round,'status'|'expires_at'|'board_key'>>()
+    if (!round || !rankedBoards.has(round.board_key)) return privateJson({error:'unknown_round'},404)
     return privateJson({status:round.status === 'revoked' ? 'rejected'
       : round.status === 'open' ? (round.expires_at <= Date.now() ? 'expired' : 'pending') : round.status})
   }

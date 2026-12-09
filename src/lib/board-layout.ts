@@ -6,10 +6,10 @@ const middle = boardSize / 2
 type Point = [number, number]
 export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point; positionAt?: (elapsed: number) => Point; reversalAt?: (seconds: number) => number }
 type BoardSettings = Pick<Preset, 'layout' | 'count' | 'outline' | 'motionStyle' | 'speed' | 'direction'> & Partial<Pick<Preset, 'motion'>>
-export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6
-export const currentLayoutVersion: LayoutVersion = 6
+export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7
+export const currentLayoutVersion: LayoutVersion = 7
 export function isLayoutVersion(value: unknown): value is LayoutVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= currentLayoutVersion
 }
 export type Pose = { angle: number; dx: number; dy: number; scaleX: number; scaleY: number }
 export const still: Pose = { angle: 0, dx: 0, dy: 0, scaleX: 1, scaleY: 1 }
@@ -239,7 +239,8 @@ export function boardCells({ layout, count, outline, motion, motionStyle, speed,
       const radius = 78/Math.ceil(Math.sqrt(count))
       if (version >= 6) {
         const cells = scatterCells(count,seed,version)
-        const positionAt = freeScatterShift(cells.map(cell => cell.center),radius,boardSize,speed ?? defaultSpeed,randomFrom(seed ^ 0x7f4a7c15))
+        const positionAt = freeScatterShift(cells.map(cell => cell.center),radius,boardSize,speed ?? defaultSpeed,
+          randomFrom(seed ^ 0x7f4a7c15),version >= 7)
         return cells.map((cell,index) => ({...cell,positionAt:elapsed => positionAt(index,elapsed)}))
       }
       const { centers, positionAt } = scatterShift(count,radius,boardSize,speed ?? defaultSpeed,randomFrom(seed),version)
