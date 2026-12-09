@@ -138,7 +138,7 @@ async function test() {
     const oldRing = await open(first.cookie,oldRingRequest,ringConfig)
     const latestRing = await open(first.cookie,randomUUID(),ringConfig)
     assert.equal(latestRing.ticket.boardKey,'r-expert@2')
-    assert.equal(latestRing.ticket.layoutVersion,8)
+    assert.equal(latestRing.ticket.layoutVersion,currentLayoutVersion)
     await db.prepare("UPDATE ranked_rounds SET board_key = 'r-expert@1', layout_version = 7 WHERE id = ?")
       .bind(oldRing.ticket.id).run()
     assert.deepEqual((await open(first.cookie,oldRingRequest,ringConfig)).ticket,
@@ -155,6 +155,20 @@ async function test() {
     assert.equal(oldRingScores.count,1)
     assert.equal(oldRingScores.personal.elapsed,17000)
     assert.deepEqual(await (await get(api+'/'+oldRing.ticket.id,first.cookie)).json(),{status:'accepted'})
+
+    const differential = encodePreset(rankedBoards.get('r-variant@1').preset).toString()
+    const previousSpeed = await open(first.cookie,randomUUID(),differential)
+    const widerSpeed = await open(first.cookie,randomUUID(),differential)
+    for (const round of [previousSpeed,widerSpeed]) assert.equal(round.ticket.boardKey,'r-variant@1')
+    await db.prepare('UPDATE ranked_rounds SET layout_version = 8 WHERE id = ?').bind(previousSpeed.ticket.id).run()
+    await db.batch([makeReady(previousSpeed.ticket.id),makeReady(widerSpeed.ticket.id)])
+    for (const [round,elapsed] of [[previousSpeed,17000],[widerSpeed,19200]]) {
+      const response = await post(api+'/'+round.ticket.id+'/finish',submission(round.ticket,elapsed,37),round.cookie)
+      assert.deepEqual(await response.json(),{status:'accepted'})
+    }
+    const differentialScores = await (await get('/api/leaderboards/r-variant@1',first.cookie)).json()
+    assert.equal(differentialScores.count,1)
+    assert.equal(differentialScores.personal.elapsed,17000)
 
     const participants = []
     for (let i = 0; i < 28; i++) participants.push(await open())

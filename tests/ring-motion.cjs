@@ -2,8 +2,8 @@ const assert = require('node:assert/strict')
 const { buildSync } = require('esbuild')
 
 const bundle = buildSync({
-  stdin:{contents:`export {boardCells,cellPose,shuffledValues} from './src/lib/board-layout'
-    export {rankedBoards} from './src/lib/official-challenges'
+  stdin:{contents:`export {boardCells,cellPose,currentLayoutVersion,shuffledValues} from './src/lib/board-layout'
+    export {rankedBoards,rankedChallenge} from './src/lib/official-challenges'
     export {roundComparisonKey} from './src/lib/round'
     export {readSharePayload,sharePayload,sharedResultFromRound} from './src/lib/result-sharing'`,resolveDir:process.cwd()},
   bundle:true, platform:'node', format:'esm', write:false
@@ -30,7 +30,7 @@ function switchTimes(cellPose, preset, cells, duration) {
 }
 
 async function test() {
-  const {boardCells,cellPose,shuffledValues,rankedBoards,roundComparisonKey,readSharePayload,sharePayload,sharedResultFromRound} =
+  const {boardCells,cellPose,currentLayoutVersion,shuffledValues,rankedBoards,rankedChallenge,roundComparisonKey,readSharePayload,sharePayload,sharedResultFromRound} =
     await import('data:text/javascript;base64,'+Buffer.from(bundle).toString('base64'))
   const preset = rankedBoards.get('r-expert@2').preset
   for (const count of [13,25,37,49,61]) {
@@ -53,6 +53,14 @@ async function test() {
     }
   }
   assert.notEqual(roundComparisonKey(preset,7),roundComparisonKey(preset,8))
+  const differential = rankedBoards.get('r-variant@1').preset
+  const ringAngles = version => rings(boardCells(differential,1,version))
+    .map((cell,index) => Math.round(cellPose(differential,cell,index,1000).angle * 100) / 100)
+  assert.deepEqual(ringAngles(8),[14.4,18,21.6])
+  assert.deepEqual(ringAngles(currentLayoutVersion),[12.6,18,23.4])
+  assert.equal(roundComparisonKey(differential,8),roundComparisonKey(differential,currentLayoutVersion))
+  assert.equal(rankedChallenge(differential,currentLayoutVersion).key,rankedChallenge(differential,8).key)
+  assert.equal(rankedBoards.size,18)
   for (const version of [7,8]) {
     const state = {game:preset,elapsed:18000,expired:false,image:'',
       record:{seed:9,layoutVersion:version,values:shuffledValues(37,9)}}

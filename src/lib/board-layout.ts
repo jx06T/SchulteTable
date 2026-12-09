@@ -5,11 +5,12 @@ import { staggeredReversals } from './ring-reversals'
 export const boardSize = 256
 const middle = boardSize / 2
 type Point = [number, number]
-export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point; positionAt?: (elapsed: number) => Point; reversalAt?: (seconds: number) => number }
+export type Cell = { path: string; center: Point; fontSize: number; ring?: number; ringSpeedFactor?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point; positionAt?: (elapsed: number) => Point; reversalAt?: (seconds: number) => number }
 type BoardSettings = Pick<Preset, 'layout' | 'count' | 'outline' | 'motionStyle' | 'speed' | 'direction'> & Partial<Pick<Preset, 'motion'>>
-export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 export const staggeredReversalVersion = 8
-export const currentLayoutVersion: LayoutVersion = staggeredReversalVersion
+const widerDifferentialVersion = 9
+export const currentLayoutVersion: LayoutVersion = widerDifferentialVersion
 export function isLayoutVersion(value: unknown): value is LayoutVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= currentLayoutVersion
 }
@@ -67,18 +68,19 @@ function reversalSchedule(seed: number) {
     return position
   }
 }
-function ringCells(count: number, reversals?: readonly Cell['reversalAt'][]): Cell[] {
+function ringCells(count: number, version: LayoutVersion, reversals?: readonly Cell['reversalAt'][]): Cell[] {
   const rings = ringSizes[count], step = 118 / (rings.length + .6)
   let inner = step * .6
   const cells: Cell[] = [{ center: [middle,middle], path: circle([middle,middle],inner), fontSize: step*.54 }]
   const polar = (angle: number, radius: number): Point => [middle+radius*Math.cos(angle),middle+radius*Math.sin(angle)]
   rings.forEach((amount, ring) => {
     const outer = inner + step
+    const ringSpeedFactor = version >= widerDifferentialVersion ? .7+ring*.3 : .8+ring*.2
     for (let index = 0; index < amount; index++) {
       const a = index * 2*Math.PI/amount - Math.PI/2, b = a + 2*Math.PI/amount
       cells.push({
         path: `M${polar(a,inner)}L${polar(a,outer)}A${outer},${outer} 0 0 1 ${polar(b,outer)}L${polar(b,inner)}A${inner},${inner} 0 0 0 ${polar(a,inner)}Z`,
-        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring, reversalAt:reversals?.[ring]
+        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring, ringSpeedFactor, reversalAt:reversals?.[ring]
       })
     }
     inner = outer
@@ -239,7 +241,7 @@ export function boardCells({ layout, count, outline, motion, motionStyle, speed,
     const reversals = direction !== 'reversing' || version < 4 ? undefined
       : version >= staggeredReversalVersion ? staggeredReversals(rings,randomFrom(seed))
       : Array<Cell['reversalAt']>(rings).fill(reversalSchedule(seed))
-    return ringCells(count,reversals)
+    return ringCells(count,version,reversals)
   }
   if (layout === '蜂巢') return honeycombCells(count,version)
   if (layout === '隨機散佈') {
@@ -298,7 +300,7 @@ export function cellPose(preset: Preset, cell: Cell, index: number, elapsed: num
   const reverse = mode === 'ccw' || ((mode === 'alternating' || mode === 'reversing') && ring%2 === 1)
   const seconds = elapsed/1000
   let angle = seconds*(6+speed*6)
-  if (mode === 'differential') angle *= .8+ring*.2
+  if (mode === 'differential') angle *= cell.ringSpeedFactor ?? (.8+ring*.2)
   if (mode === 'reversing') {
     const halfCycle = 5
     angle = (6+speed*6)*(cell.reversalAt?.(seconds) ?? halfCycle/Math.PI*Math.sin(seconds*Math.PI/halfCycle))
