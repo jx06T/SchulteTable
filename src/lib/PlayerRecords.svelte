@@ -11,6 +11,7 @@
   import { readNickname, nicknameSuggestion, saveNickname, downloadBackup, restoreBackup } from './player-local'
   import { clock, roundComparisonKey, type CompletedRound } from './round'
   import Rankings from './Rankings.svelte'
+  import RankingSummaryCard from './RankingSummaryCard.svelte'
   import LeaderboardDirectory from './LeaderboardDirectory.svelte'
   import RoundShareCard from './RoundShareCard.svelte'
   import RoundSheet from './RoundSheet.svelte'
@@ -269,13 +270,12 @@
         <p class="note">介面預覽 · 經典 5×5 示範成績</p>
         <Rankings preview={previewRanking}/>
       {:else if highest && highestBoard}
-        <div class="profile-score">
+        <RankingSummaryCard percentile={highest.percentile}>
           <div>
             <a class="text-button" href={'/me?board='+highest.boardKey} onclick={onfollow}>{highestBoard.title}</a>
             <p>第 {highest.rank}／{highest.count} 名</p>
           </div>
-          <div><span>快過同組</span><strong>{highest.percentile}%</strong></div>
-        </div>
+        </RankingSummaryCard>
       {:else if summaryFailed}
         <p class="note" role="status">暫時無法讀取最高百分位。</p>
       {:else if !summary}

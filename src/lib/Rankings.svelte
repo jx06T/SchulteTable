@@ -2,6 +2,7 @@
   import { clock } from './round'
   import { timeToPassCutoff, topTenGapLabel, type Ranking } from './ranking'
   import { readRanking } from './ranking-client'
+  import RankingSummaryCard from './RankingSummaryCard.svelte'
   let { boardKey, preview, revision = 0, onloaded }: {
     boardKey?: string; preview?: Ranking; revision?: number; onloaded?: (ranking: Ranking) => void
   } = $props()
@@ -33,12 +34,9 @@
   <p class="note">尚無排名成績。</p>
 {:else}
   {#if ranking.personal?.rank != null}
-    <div class="profile-score">
+    <RankingSummaryCard percentile={ranking.personal.percentile}>
       <div><span>你的名次</span><p>第 {ranking.personal.rank}／{ranking.count} 名</p></div>
-      {#if ranking.personal.percentile != null}
-        <div><span>快過同組</span><strong>{ranking.personal.percentile}%</strong></div>
-      {/if}
-    </div>
+    </RankingSummaryCard>
     {#if !ranking.personal.listed && cutoff != null}
       <p class="note">{topTenGapLabel(timeToPassCutoff(ranking.personal.elapsed,cutoff))}</p>
     {/if}

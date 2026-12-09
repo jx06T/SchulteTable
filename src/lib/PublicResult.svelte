@@ -57,7 +57,10 @@
         <figcaption class="note hold-to-save">在手機上長按圖片即可儲存。</figcaption>
       </figure>
     {:else}
-      <div class="profile-score"><span>{score.nickname || '匿名玩家'}</span><strong>{clock(score.tenths*100)}</strong></div>
+      <div class="flex items-baseline justify-between gap-3 bg-active p-3">
+        <span class="min-w-0 wrap-anywhere">{score.nickname || '匿名玩家'}</span>
+        <strong class="shrink-0 font-[family-name:Consolas,monospace] text-[clamp(24px,5vw,40px)] leading-none font-extrabold">{clock(score.tenths*100)}</strong>
+      </div>
     {/if}
     <a class="primary start" href={boardPath(score.game)} onclick={onfollow}>挑戰同設定</a>
   {/if}
