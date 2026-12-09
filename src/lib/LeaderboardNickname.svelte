@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from './i18n-context'
+  const { t } = useI18n()
   import { nicknameSuggestion, readNickname, saveNickname } from './player-local'
   import { publicNickname } from './result-sharing'
   import { syncRankingNickname } from './ranking-client'
@@ -41,7 +43,7 @@
     status = ''
     try {
       if (!await syncRankingNickname(name)) {
-        status = '暫時無法更新榜單暱稱，請再試一次。'
+        status = t('nicknameFailed')
         return
       }
       try { saveNickname(name) } catch { /* The public leaderboard name has already been saved. */ }
@@ -51,18 +53,18 @@
   }
 </script>
 
-<button class="text-button" type="button" aria-haspopup="dialog" onclick={open}>設定榜單暱稱</button>
+<button class="text-button" type="button" aria-haspopup="dialog" onclick={open}>{t('leaderboardNickname')}</button>
 <dialog class="confirm-dialog" bind:this={dialog} aria-labelledby="leaderboard-nickname-title"
   oncancel={event => { if (saving) event.preventDefault() }}>
-  <h2 id="leaderboard-nickname-title" bind:this={heading} tabindex="-1">你進入前 10 名了</h2>
-  <p class="note">你目前排第 {standing.rank} 名。要用暱稱顯示在公開榜單上嗎？</p>
+  <h2 id="leaderboard-nickname-title" bind:this={heading} tabindex="-1">{t('top10Prompt')}</h2>
+  <p class="note">{t('rankIntro')} {standing.rank} {t('nicknameQuestion')}</p>
   <form onsubmit={submit}>
-    <label class="form-label">暱稱<input type="text" maxlength="24" bind:value={draft} placeholder="輸入暱稱"></label>
-    <button class="text-button" type="button" onclick={() => draft = nicknameSuggestion(draft)}>抽一個暱稱</button>
+    <label class="form-label">{t('nickname')}<input type="text" maxlength="24" bind:value={draft} placeholder="{t('nicknamePlaceholder')}"></label>
+    <button class="text-button" type="button" onclick={() => draft = nicknameSuggestion(draft)}>{t('suggestNickname')}</button>
     {#if status}<p class="note" role="alert">{status}</p>{/if}
     <div class="actions">
-      <button class="secondary" type="button" disabled={saving} onclick={() => dialog?.close()}>保持匿名</button>
-      <button class="primary" type="submit" disabled={saving || !publicNickname(draft)}>{saving ? '儲存中…' : '儲存暱稱'}</button>
+      <button class="secondary" type="button" disabled={saving} onclick={() => dialog?.close()}>{t('stayAnonymous')}</button>
+      <button class="primary" type="submit" disabled={saving || !publicNickname(draft)}>{saving ? t('saving') : t('saveNickname')}</button>
     </div>
   </form>
 </dialog>

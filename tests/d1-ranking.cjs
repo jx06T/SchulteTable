@@ -10,9 +10,10 @@ const bundle = (contents, format) => buildSync({
 const script = bundle('export {default} from "./worker/index.ts"', 'esm')
 
 async function test() {
-  const helpers = bundle(`export {shuffledValues} from "./src/lib/board-layout.ts"
+  const helpers = bundle(`export {currentLayoutVersion,shuffledValues} from "./src/lib/board-layout.ts"
+    export {encodePreset} from "./src/lib/preset-codec.ts"
     export {rankedBoards,rankedChallenge} from "./src/lib/official-challenges.ts"`,'esm')
-  const {shuffledValues,rankedBoards,rankedChallenge} = await import('data:text/javascript;base64,'+Buffer.from(helpers).toString('base64'))
+  const {currentLayoutVersion,shuffledValues,encodePreset,rankedBoards,rankedChallenge} = await import('data:text/javascript;base64,'+Buffer.from(helpers).toString('base64'))
   assert.equal(rankedBoards.size,18)
   assert.equal(new Set([...rankedBoards.values()].map(board => board.title)).size,18)
   for (const [key,board] of rankedBoards) assert.equal(rankedChallenge(board.preset)?.key,key)
@@ -20,7 +21,7 @@ async function test() {
     name:'app',modules:true,script,compatibilityDate:'2026-12-06',d1Databases:['DB'],
     ratelimits:{WRITE_RATE:{namespace_id:'80640831',simple:{limit:60,period:60}}},
     serviceBindings:{ASSETS:request => new Response('<html><head><title>Schulte</title></head></html>',{
-      status:new URL(request.url).pathname === '/' ? 200 : 404,headers:{'Content-Type':'text/html'}
+      status:['/','/en'].includes(new URL(request.url).pathname) ? 200 : 404,headers:{'Content-Type':'text/html'}
     })}
   }]}))
   try {
@@ -46,6 +47,9 @@ async function test() {
     const guideAlias = await mf.dispatchFetch('https://schulte.jx06t.com/guide/variants/?utm_source=guide',{redirect:'manual'})
     assert.equal(guideAlias.status,301)
     assert.equal(guideAlias.headers.get('Location'),'https://schulte.jx06t.com/guide/variants?utm_source=guide')
+    const englishGuideAlias = await mf.dispatchFetch('https://schulte.jx06t.com/en/guide/variants/?utm_source=guide',{redirect:'manual'})
+    assert.equal(englishGuideAlias.status,301)
+    assert.equal(englishGuideAlias.headers.get('Location'),'https://schulte.jx06t.com/en/guide/variants?utm_source=guide')
     const preview = await get('/')
     assert.equal(preview.status,200)
     assert.equal(preview.headers.get('X-Robots-Tag'),'noindex, follow')
@@ -107,7 +111,7 @@ async function test() {
     const latestShift = await open(first.cookie,randomUUID(),shiftConfig)
     const oldShift = await open(first.cookie,randomUUID(),shiftConfig)
     assert.equal(latestShift.ticket.boardKey,'s-expert@3')
-    assert.equal(latestShift.ticket.layoutVersion,7)
+    assert.equal(latestShift.ticket.layoutVersion,currentLayoutVersion)
     await db.prepare("UPDATE ranked_rounds SET board_key = 's-expert@2', layout_version = 6 WHERE id = ?")
       .bind(oldShift.ticket.id).run()
     await db.batch([makeReady(latestShift.ticket.id),makeReady(oldShift.ticket.id)])
@@ -128,6 +132,29 @@ async function test() {
     const summary = await (await get('/api/leaderboards',first.cookie)).json()
     assert.ok(summary.personal.some(entry => entry.boardKey === 's-expert@3'))
     assert.ok(summary.personal.every(entry => entry.boardKey !== 's-expert@1' && entry.boardKey !== 's-expert@2'))
+
+    const ringConfig = encodePreset(rankedBoards.get('r-expert@2').preset).toString()
+    const oldRingRequest = randomUUID()
+    const oldRing = await open(first.cookie,oldRingRequest,ringConfig)
+    const latestRing = await open(first.cookie,randomUUID(),ringConfig)
+    assert.equal(latestRing.ticket.boardKey,'r-expert@2')
+    assert.equal(latestRing.ticket.layoutVersion,8)
+    await db.prepare("UPDATE ranked_rounds SET board_key = 'r-expert@1', layout_version = 7 WHERE id = ?")
+      .bind(oldRing.ticket.id).run()
+    assert.deepEqual((await open(first.cookie,oldRingRequest,ringConfig)).ticket,
+      {...oldRing.ticket,boardKey:'r-expert@1',layoutVersion:7})
+    await db.batch([makeReady(oldRing.ticket.id),makeReady(latestRing.ticket.id)])
+    for (const [round,elapsed] of [[oldRing,17000],[latestRing,19200]]) {
+      const response = await post(api+'/'+round.ticket.id+'/finish',submission(round.ticket,elapsed,37),round.cookie)
+      assert.deepEqual(await response.json(),{status:'accepted'})
+    }
+    const ringBests = await (await get(bestsPath)).json()
+    assert.equal(ringBests['r-expert@2'],19200)
+    assert.ok(!Object.hasOwn(ringBests,'r-expert@1'))
+    const oldRingScores = await (await get('/api/leaderboards/r-expert@1',first.cookie)).json()
+    assert.equal(oldRingScores.count,1)
+    assert.equal(oldRingScores.personal.elapsed,17000)
+    assert.deepEqual(await (await get(api+'/'+oldRing.ticket.id,first.cookie)).json(),{status:'accepted'})
 
     const participants = []
     for (let i = 0; i < 28; i++) participants.push(await open())
@@ -181,6 +208,9 @@ async function test() {
     const oldId = 'r-'+'2'.repeat(32)
     await db.prepare('INSERT INTO shared_results(id,payload) VALUES (?,?)').bind(oldId,JSON.stringify(legacy)).run()
     assert.equal((await get('/share/'+oldId)).status,200)
+    const englishShare = await get('/en/share/'+oldId)
+    assert.equal(englishShare.status,200)
+    assert.match(await englishShare.text(),/Classic Grid I · 11\.7 s · Schulte Table/)
     const shares = await Promise.all([post('/api/shared-results',legacy),post('/api/shared-results',legacy)])
     const [share1,share2] = await Promise.all(shares.map(response => response.json()))
     assert.deepEqual(share1,share2)

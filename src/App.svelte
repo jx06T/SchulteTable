@@ -9,8 +9,11 @@
   import PlayerRecords from './lib/PlayerRecords.svelte'
   import SiteFooter from './lib/SiteFooter.svelte'
   import { mainNavigation } from './lib/site-nav'
-  import { homeTitle } from './lib/home-content'
-  import { boardPageFor } from './lib/board-pages'
+  import { homeTitleFor } from './lib/home-content'
+  import { alternateLocale, languageNames, localeFromPath, localizedPath, unlocalizedPath } from './lib/locale'
+  import { localLabel, translate, type MessageKey } from './lib/messages'
+  import { setLocale } from './lib/i18n-context'
+  import { localizedBoardPage } from './lib/localized-game'
   import { batchUrl, boardPath, playHash, readBoardSettings, readSettings, recoverReadySettings } from './lib/share-settings'
   import { clearActiveRound, createActiveRound, readActiveRound, saveActiveRound, type ActiveRound } from './lib/active-round'
   import { previewOfRound, readRounds, roundPrefix, type CompletedRound, type RoundPreview } from './lib/round'
@@ -21,6 +24,17 @@
   import { flushRankedRounds, getRankedTicket, queueRankedRound, readRankingSummary, receiptPrefix } from './lib/ranking-client'
   import { readNickname } from './lib/player-local'
   import { achievementTitles, newlyUnlocked, type Achievement } from './lib/achievements'
+
+  const locale = localeFromPath(location.pathname)
+  setLocale(() => locale)
+  const t = (key: MessageKey, ...values: (string | number)[]) => translate(locale,key,...values)
+  const localPath = (path: string) => localizedPath(path,locale)
+  const otherLanguage = alternateLocale(locale)
+  let languageHref = $state(localizedPath(location.pathname+location.search+location.hash,otherLanguage))
+  const languageDraftKey = 'schulte:language-draft'
+  type LanguageDraft = { preset: Preset; name: string }
+  let editor = $state<{ captureLanguageDraft: () => LanguageDraft | undefined }>()
+  let languageDraft = $state<LanguageDraft>()
 
   type Page = 'home' | 'edit' | 'ready' | 'play' | 'result' | 'history' | 'share'
   let page = $state<Page>('home')
@@ -64,34 +78,39 @@
   const address = () => location.pathname+location.search+location.hash
 
   function readPage(onBoard: boolean): Page {
-    const path = location.pathname.replace(/\/$/,'')
+    const path = unlocalizedPath(location.pathname).replace(/\/$/,'')
     if (path === '/me') return 'history'
     if (onBoard && path.endsWith('/play')) return 'play'
     const hash = location.hash.slice(1).split('?')[0]
     return ['edit', 'ready', 'play', 'result', 'history'].includes(hash) ? hash as Page : onBoard ? 'ready' : 'home'
   }
   function replaceAddress(path: string) {
-    history.replaceState(history.state,'',path)
+    history.replaceState(history.state,'',localPath(path))
     lastAddress = address()
+    languageHref = localizedPath(lastAddress,otherLanguage)
   }
   function syncRoute() {
     if (lastAddress === address()) return
     lastAddress = address()
-    const shareId = location.pathname.startsWith('/share/') ? location.pathname.slice('/share/'.length) : ''
+    languageHref = localizedPath(lastAddress,otherLanguage)
+    const basePath = unlocalizedPath(location.pathname)
+    const shareId = basePath.startsWith('/share/') ? basePath.slice('/share/'.length) : ''
     if (storedShareId.test(shareId)) {
       publicId = shareId
       publicScore = undefined
       page = 'share'
-      document.title = '分享成績 · Schulte Table'
+      document.title = t('sharePageTitle')
       window.scrollTo(0,0)
       return
     }
-    const share = readSharedResult(new URL(location.href))
+    const shareAddress = new URL(location.href)
+    shareAddress.pathname = basePath
+    const share = readSharedResult(shareAddress)
     if (share && 'result' in share) {
       publicId = undefined
       publicScore = share.result
       page = 'share'
-      document.title = sharedResultTitle(publicScore)
+      document.title = sharedResultTitle(publicScore,locale)
       window.scrollTo(0,0)
       return
     }
@@ -115,19 +134,19 @@
       recordReturn = typeof history.state?.recordReturn === 'string' ? history.state.recordReturn : ''
       if (result) game = {...result.game}
     }
-    if (page === 'history' && location.pathname !== '/me') replaceAddress('/me')
+    if (page === 'history' && basePath !== '/me') replaceAddress('/me')
     if (page === 'history') profileSearch = location.search
     if (page === 'home' && location.hash === '#home') replaceAddress('/'+location.search)
     if (board && (board.recovered || (page === 'result' && !result))) {
       page = 'ready'
       replaceAddress(boardPath(board.preset))
-      if (board.recovered) notice = '部分分享設定無法讀取，已用棋盤預設補齊。'
+      if (board.recovered) notice = t('recoveredSetup')
     }
     if (page === 'ready') {
       ready = preset
       if (!ready) {
         ready = recoverReadySettings(location.hash)
-        notice = ready ? '部分分享設定無法讀取，已用棋盤預設補齊。' : '無法辨識分享連結的棋盤，請重新選擇。'
+        notice = ready ? t('recoveredSetup') : t('badSharedBoard')
       }
       if (!board) replaceAddress(ready ? boardPath(ready) : '/')
       if (!ready) page = 'home'
@@ -143,12 +162,12 @@
       } else activeRound = null
     }
     const layout = (page === 'ready' ? ready : page === 'result' ? result?.game : preset)?.layout
-    const title = layout && page !== 'home' && page !== 'history' ? boardPageFor(layout)?.title : undefined
-    document.title = page === 'home' ? homeTitle : (page === 'history' ? '我的成績' : title ?? '舒爾特方格') + ' · Schulte Table'
+    const title = layout && page !== 'home' && page !== 'history' ? localizedBoardPage(layout,locale)?.title : undefined
+    document.title = page === 'home' ? homeTitleFor(locale) : (page === 'history' ? t('navRecords') : title ?? '舒爾特方格') + ' · Schulte Table'
     window.scrollTo(0, 0)
   }
   onMount(() => {
-    try { saved = readPresets() } catch { notice = '無法讀取本機預設，仍可使用內建棋盤。' }
+    try { saved = readPresets() } catch { notice = t('unableToReadPresets') }
     try {
       const last = readSettings(localStorage.getItem(lastConfigKey) ?? '')
       if (last) lastConfig = { ...last, id:'recent' }
@@ -171,8 +190,17 @@
         saveHomeSelection()
       }
     } catch { /* The default selection works without storage. */ }
-    try { rounds = readRounds() } catch { notice = '歷史紀錄目前無法讀取。' }
+    try { rounds = readRounds() } catch { notice = t('unableToReadHistory') }
     syncRoute()
+    if (page === 'edit') {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(languageDraftKey) ?? 'null')
+        if (saved?.path === address() && saved.draft?.preset && typeof saved.draft.name === 'string') {
+          languageDraft = saved.draft
+          sessionStorage.removeItem(languageDraftKey)
+        }
+      } catch { /* The editor can open with the settings from the URL. */ }
+    }
     const refresh = (e: StorageEvent) => {
       if (!e.key || e.key.startsWith(storagePrefix)) saved = readPresets()
       if (!e.key || e.key.startsWith(roundPrefix)) rounds = readRounds()
@@ -233,8 +261,17 @@
   }
 
   function navigate(path: string, state = history.state) {
-    if (address() !== path) history.pushState(state,'',path)
+    const target = localPath(path)
+    if (address() !== target) history.pushState(state,'',target)
+    languageDraft = undefined
     syncRoute()
+  }
+  function preserveLanguageDraft(event: MouseEvent) {
+    if (page !== 'edit' || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    const draft = editor?.captureLanguageDraft()
+    if (!draft) return
+    try { sessionStorage.setItem(languageDraftKey,JSON.stringify({path:languageHref,draft})) }
+    catch { /* The applied settings are still carried by the switch link. */ }
   }
   function go(next: 'home' | 'edit' | 'history') {
     const search = page === 'result' ? recordReturn : page === 'ready' ? profileSearch : ''
@@ -243,7 +280,7 @@
   function followMenu(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (page === 'history' && event.currentTarget.pathname.startsWith('/boards/')) returnFromReady = 'history'
+    if (page === 'history' && unlocalizedPath(event.currentTarget.pathname).startsWith('/boards/')) returnFromReady = 'history'
     navigate(event.currentTarget.pathname+event.currentTarget.search+event.currentTarget.hash)
   }
   function choose(p: Preset) {
@@ -275,27 +312,27 @@
     try {
       saved = readPresets()
       if ([...officialRankedPresets,...saved].some(item => rulesKey(item) === rulesKey(p))) {
-        notice = '已經是預設'
+        notice = t('presetExists')
         return
       }
       const preset = { ...p, id: 'rules-' + encodeURIComponent(rulesKey(p)) }
       localStorage.setItem(storagePrefix + preset.id, JSON.stringify(preset))
       saved = [...saved, preset]
       choose(preset)
-      notice = '已儲存在這台裝置。'
+      notice = t('savedOnDevice')
       return preset
-    } catch { notice = '無法將預設儲存到這台裝置。' }
+    } catch { notice = t('unableToSavePreset') }
   }
   function saveAndStart(preset: Preset) {
     const stored = save(preset)
     if (stored) {
       start(stored)
-      notice = `已儲存「${stored.name}」。`
+      notice = t('savedNamed',stored.name)
     }
   }
   function saveAndOpenBatch(preset: Preset) {
     const stored = save(preset)
-    if (stored) location.assign(batchUrl(stored))
+    if (stored) location.assign(localPath(batchUrl(stored)))
   }
   function removePreset(preset: Preset) {
     try {
@@ -305,8 +342,8 @@
         delete homeSelections.custom
         saveHomeSelection()
       }
-      notice = '已移除「' + preset.name + '」。'
-    } catch { notice = '無法移除本機預設。' }
+      notice = t('removedNamed') + preset.name + (locale === 'en' ? '”.' : '」。')
+    } catch { notice = t('unableToRemovePreset') }
   }
   function confirm(p: Preset) {
     returnFromReady = page === 'edit' ? 'edit' : 'home'
@@ -358,7 +395,7 @@
     unlocked = []
     openPlay(p, false)
     const path = boardPath(p,'play')
-    if (address() !== path) navigate(path,state)
+    if (address() !== localPath(path)) navigate(path,state)
     else window.scrollTo(0, 0)
   }
   function startFromEditor(official: Preset, draft: Preset) {
@@ -374,7 +411,7 @@
       try {
         localStorage.setItem(roundPrefix + r.record.id, JSON.stringify(r.record))
         rounds = readRounds()
-      } catch { notice = '本局已完成，但儲存空間無法寫入。仍可下載本局分享圖。' }
+      } catch { notice = t('unableToSaveRound') }
       if (activeRound?.ranked) {
         queueRankedRound(r.record,activeRound.ranked)
         rankingsUpdated()
@@ -395,12 +432,13 @@
 
 <div class="shell">
   <header class="masthead">
-    <a class="brand" href="/" onclick={followMenu} aria-label="Schulte Table 首頁"><i aria-hidden="true"></i>Schulte Table</a>
-    <nav aria-label="主選單">
+    <a class="brand" href={localPath('/')} onclick={followMenu} aria-label="{t('brandHome')}"><i aria-hidden="true"></i>Schulte Table</a>
+    <nav aria-label="{t('navLabel')}">
       {#each mainNavigation as item}
-        <a href={item.href} onclick={followMenu} aria-current={item.page === (page === 'history' ? 'history' : 'home') ? 'page' : undefined}>{item.label}</a>
+        <a href={localPath(item.href)} onclick={followMenu} aria-current={item.page === (page === 'history' ? 'history' : 'home') ? 'page' : undefined}>{localLabel(item.label,locale)}</a>
       {/each}
     </nav>
+    <a class="language-switch" href={languageHref} lang={otherLanguage} hreflang={otherLanguage} onclick={preserveLanguageDraft}>{languageNames[otherLanguage]}</a>
   </header>
   <main>
     {#if page === 'home'}
@@ -409,8 +447,8 @@
         onadd={save} onremove={removePreset}/>
     {:else if page === 'edit'}
       <section class="interior wide">
-        {#key editSource}
-          <Settings initial={restoredEditorDraft ?? editSource ?? editorDraft ?? current ?? builtins[0]} fromReady={!!editSource} {known}
+        {#key languageDraft ?? editSource}
+          <Settings bind:this={editor} initial={languageDraft?.preset ?? restoredEditorDraft ?? editSource ?? editorDraft ?? current ?? builtins[0]} draftName={languageDraft?.name} fromReady={!!editSource} {known}
             onsaveandstart={saveAndStart} onsaveandbatch={saveAndOpenBatch} onapply={confirm} onchallenge={startFromEditor} oncancel={cancelEdit}/>
         {/key}
       </section>
@@ -420,19 +458,19 @@
           <Ready preset={ready} {added} {rankingRevision} onadd={() => ready && save(ready)} onstart={() => ready && start(ready)} onback={() => go(returnFromReady)} onedit={() => { if (ready) navigate(boardPath(ready,'edit')) }}/>
         {/key}
       {:else}
-        <section class="interior"><h1>設定連結無法讀取</h1><p class="note">請選擇棋盤，或重新複製完整連結。</p><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
+        <section class="interior"><h1>{t('invalidSetup')}</h1><p class="note">{t('pickOrRecopy')}</p><button class="primary" onclick={() => go('home')}>{t('backHome')}</button></section>
       {/if}
     {:else if page === 'play'}
       {#if activeRound}
         {#key activeRound.id}
           {#if preparingRanked === activeRound.id}
-            <section class="interior"><p class="note" role="status">正在準備棋盤…</p></section>
+            <section class="interior"><p class="note" role="status">{t('preparingBoard')}</p></section>
           {:else}
             <BoardPlay {game} run={activeRound} onfinish={finish} onrestart={() => start(game)}/>
           {/if}
         {/key}
       {:else}
-        <section class="interior"><h1>遊戲設定無法讀取</h1><p class="note">請從首頁選擇棋盤，或開啟完整的遊戲連結。</p><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
+        <section class="interior"><h1>{t('invalidGame')}</h1><p class="note">{t('pickOrOpen')}</p><button class="primary" onclick={() => go('home')}>{t('backHome')}</button></section>
       {/if}
     {:else if page === 'share'}
       {#key publicId ?? publicScore}
@@ -442,7 +480,7 @@
       {#if result}
         <Result {result} {rounds} {rankingRevision} fromHistory={!!recordReturn} onrestart={() => start(game)} onhome={() => go('home')} onhistory={() => go('history')}/>
       {:else}
-        <section class="interior"><h1>尚無本局結果</h1><button class="primary" onclick={() => go('home')}>回到首頁</button></section>
+        <section class="interior"><h1>{t('noResult')}</h1><button class="primary" onclick={() => go('home')}>{t('backHome')}</button></section>
       {/if}
     {:else}
       {#key profileSearch}
@@ -453,13 +491,13 @@
     {#if notice}<p role="status" class="notice">{notice}</p>{/if}
   </main>
   <div role="status" class="sr-only">
-    {#if unlocked.length && page !== 'play'}解鎖成就 {unlocked.map(key => achievementTitles[key]).join('、')}{/if}
+    {#if unlocked.length && page !== 'play'}{t('achievementUnlocked')} {unlocked.map(key => localLabel(achievementTitles[key],locale)).join(locale === 'en' ? ', ' : '、')}{/if}
   </div>
   {#if unlocked.length && page !== 'play'}
-    <aside class="achievement-notice" aria-label="新解鎖成就">
-      <div><small>解鎖成就</small><strong>{unlocked.map(key => achievementTitles[key]).join('、')}</strong></div>
-      <a class="text-button" href="/me?view=achievements" onclick={event => { unlocked = []; followMenu(event) }}>查看成就</a>
-      <button class="text-button" type="button" onclick={() => unlocked = []}>關閉</button>
+    <aside class="achievement-notice" aria-label="{t('newAchievement')}">
+      <div><small>{t('achievementUnlocked')}</small><strong>{unlocked.map(key => localLabel(achievementTitles[key],locale)).join(locale === 'en' ? ', ' : '、')}</strong></div>
+      <a class="text-button" href={localPath('/me?view=achievements')} onclick={event => { unlocked = []; followMenu(event) }}>{t('viewAchievements')}</a>
+      <button class="text-button" type="button" onclick={() => unlocked = []}>{t('close')}</button>
     </aside>
   {/if}
   <SiteFooter/>

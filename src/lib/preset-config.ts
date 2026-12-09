@@ -24,7 +24,7 @@ export interface Preset extends Record<typeof playFlags[number], boolean> {
 }
 export const directions = {
   cw: '順時針', ccw: '逆時針', alternating: '相鄰圈反向',
-  differential: '同向差速', reversing: '反向・不定時換向'
+  differential: '同向差速', reversing: '各圈錯開換向'
 } as const
 export type RotationDirection = keyof typeof directions
 export const rotationDirectionsFor = (layout: Layout): RotationDirection[] =>
@@ -58,7 +58,7 @@ export const ringSpeed = 2
 export const motionSpeeds = [0, 1, 2, 3, 4, 5]
 export const selectableSpeeds = [0, 2, 5]
 export function speedLabel(speed: number) {
-  return (speed === 0 ? '0.5' : String(speed)) + ' / 5'
+  return speed < 2 ? '慢' : speed < 4 ? '中' : '快'
 }
 export const defaultDirection: RotationDirection = 'cw'
 

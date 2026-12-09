@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Compare published 5×5 player times and learn how Schulte Table ratings, timing, and leaderboards work.">
+    <meta property="og:title" content="What Is a Good Schulte Table Time?">
+    <meta property="og:description" content="Compare published 5×5 player times and learn how Schulte Table ratings, timing, and leaderboards work.">
+    <meta property="og:type" content="article">
+    <meta name="theme-color" content="#ecebe6">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/src/app.css">
+    <title>What Is a Good Schulte Table Time? · Schulte Table</title>
+  </head>
+  <body>
+    <!-- content-layout -->
+      <div class="section-heading"><h1>What Is a Good Schulte Table Time?</h1></div>
+      <article class="about-content">
+        <p>A 20-second run earns “Built-in Radar” on this site's classic 5×5. In a separate FreeFocusGames sample, the median personal best was 26.8 seconds, and a time below 20 seconds beat about 79% of that sample. Timing rules and error penalties vary by site. <small class="about-sources"><a href="https://www.freefocusgames.com/blog/what-is-a-good-schulte-table-time">5×5 player benchmarks</a></small></p>
+        <section><h2>Classic 5×5 time ratings</h2><p>These seven game ratings apply to the default board, from 1 through 25. Size, motion, order, and letters can affect the thresholds. Custom setups can have their own ratings.</p>
+          <!-- scoring-table -->
+        </section>
+        <section><h2>Published 5×5 player times</h2><p>FreeFocusGames reported <strong>11,720 players</strong> on <time datetime="2026-11-27">November 27, 2026</time>. The median personal best was <strong>26.8 seconds</strong> and the mean was <strong>30.5 seconds</strong>.</p>
+          <table class="ranking-table"><caption>FreeFocusGames 5×5 personal bests</caption><thead><tr><th scope="col">Player group</th><th scope="col">Time (s)</th></tr></thead><tbody>
+            <tr><th scope="row">Top 1%</th><td>11.7</td></tr><tr><th scope="row">Top 5%</th><td>15.2</td></tr><tr><th scope="row">Top 10%</th><td>17.2</td></tr><tr><th scope="row">Top 25%</th><td>21.0</td></tr><tr><th scope="row">Median</th><td>26.8</td></tr><tr><th scope="row">Top 75%</th><td>35.8</td></tr><tr><th scope="row">Top 90%</th><td>47.8</td></tr>
+          </tbody></table>
+          <p>The data uses one best time per player, adds two seconds per wrong tap, and excludes scores below eight seconds or above 120 seconds. It describes the site's players under those rules. <small class="about-sources"><a href="https://www.freefocusgames.com/blog/what-is-a-good-schulte-table-time">Methods and data</a></small></p>
+          <h3 class="mt-4">Research under different conditions</h3><p>In a 2021 study, ten participants aged 18–20 completed five 5×5 tables on a tablet with a stylus, searching from 25 down to 1. Their mean was 37.7 seconds per table, with a standard deviation of 12.8 seconds. <small class="about-sources"><a href="https://doi.org/10.3390/s21186021">Original study in Sensors</a></small></p>
+        </section>
+        <section><h2>How thresholds change with board size</h2><p>Several classic and honeycomb sizes have fixed thresholds. Other sizes use a power law with the 25-cell threshold as a baseline.</p>
+          <p class="border-s-2 border-ink bg-ink/5 px-3 py-2"><var>T</var>(<var>N</var>) = <var>T</var><sub>25</sub> × (<var>N</var> ÷ 25)<sup><!-- scoring-exponent --></sup></p>
+          <p><var>N</var> is the cell count. The exponent is a game-design choice. Motion, reverse order, and letters can change the final threshold.</p>
+          <table class="ranking-table"><caption>NoCooldowns number boards, October 2026</caption><thead><tr><th scope="col">Grid</th><th scope="col">First try (s)</th><th scope="col">Mean best (s)</th></tr></thead><tbody>
+            <tr><th scope="row">3×3</th><td>4.5–5</td><td>3.24</td></tr><tr><th scope="row">4×4</th><td>8–10</td><td>8.43</td></tr><tr><th scope="row">5×5</th><td>22–28</td><td>20.83</td></tr><tr><th scope="row">6×6</th><td>50–60</td><td>44.63</td></tr><tr><th scope="row">7×7</th><td>110+</td><td>85.47</td></tr>
+          </tbody></table>
+          <p>NoCooldowns starts timing on the first tap and gives no sample sizes for this table. Fitting its published mean best times around 5×5 gives an exponent of about 1.93. With the same method, SchulteTable.pro's three published rating bands give about 1.08 to 1.18. Those bands are site-specific thresholds. <small class="about-sources"><a href="https://nocooldowns.com/games/schulte-table">NoCooldowns data</a> · <a href="https://schultetable.pro/benchmarks/">SchulteTable.pro benchmarks</a></small></p>
+        </section>
+        <section><h2>Timing and mistakes</h2><p>The timer starts once the opening countdown and any memory preview are over. The final correct selection stops it. Wrong taps count as mistakes and add no time penalty.</p><p>Use <a href="/en/me">My Scores</a> to compare several rounds with the same settings. Touch, mouse, screen size, and familiarity can affect times.</p></section>
+        <section><h2>Rank and percentile</h2><p>Each official leaderboard uses each player's best time. Ties share a rank, and the leaderboard lists up to ten scores. Once there are at least two players, the percentile shows the percentage of other players you outperformed. If you beat 7 of the other 10 players, your result is 70%.</p><p>Explore more settings in the <a href="/en/guide/variants">board variant guide</a>.</p></section>
+      </article>
+      <div class="page-end-cta"><a class="primary start" href="/en/boards/classic">Play Classic 5×5</a></div>
+    <!-- /content-layout -->
+  </body>
+</html>

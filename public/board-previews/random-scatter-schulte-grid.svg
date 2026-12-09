@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="0 0 288 288">
+  <rect width="100%" height="100%" fill="#ecebe6"/>
+  <g transform="translate(16 16)" font-family="Arial, sans-serif" font-weight="700">
+      <path d="M4.678,27.475a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="20.278" y="27.475" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">22</text>
+      <path d="M52.423,35.237a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="68.023" y="35.237" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">23</text>
+      <path d="M124.672,27.019a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="140.272" y="27.019" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">7</text>
+      <path d="M167.926,23.222a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="183.526" y="23.222" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">17</text>
+      <path d="M217.909,24.294a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="233.509" y="24.294" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">24</text>
+      <path d="M65.596,93.421a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="81.196" y="93.421" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">18</text>
+      <path d="M90.564,51.568a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="106.164" y="51.568" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">25</text>
+      <path d="M135.901,91.035a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="151.501" y="91.035" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">6</text>
+      <path d="M177.15,83.637a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="192.75" y="83.637" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">4</text>
+      <path d="M219.168,77.304a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="234.768" y="77.304" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">5</text>
+      <path d="M27.197,72.128a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="42.797" y="72.128" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">12</text>
+      <path d="M14.53,113.345a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="30.13" y="113.345" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">11</text>
+      <path d="M119.875,129.034a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="135.475" y="129.034" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">19</text>
+      <path d="M173.352,123.699a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="188.952" y="123.699" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">15</text>
+      <path d="M219.086,131.992a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="234.686" y="131.992" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">9</text>
+      <path d="M22.615,158.153a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="38.215" y="158.153" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">8</text>
+      <path d="M80.631,169.249a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="96.231" y="169.249" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">3</text>
+      <path d="M108.883,201.4a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="124.483" y="201.4" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">20</text>
+      <path d="M157.304,174.265a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="172.904" y="174.265" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">13</text>
+      <path d="M213.479,177.275a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="229.079" y="177.275" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">21</text>
+      <path d="M16.516,228.835a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="32.116" y="228.835" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">14</text>
+      <path d="M43.939,193.693a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="59.539" y="193.693" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">2</text>
+      <path d="M63.479,231.738a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="79.079" y="231.738" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">16</text>
+      <path d="M159.307,227.063a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="174.907" y="227.063" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">1</text>
+      <path d="M215.306,232.748a15.6,15.6 0 1 0 31.2,0a15.6,15.6 0 1 0 -31.2,0Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="230.906" y="232.748" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="14.664">10</text>
+  </g>
+</svg>

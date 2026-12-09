@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localizedPresetName, localizedChallengeTitle } from './localized-game'
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale, localPath } = useI18n()
   import { onMount } from 'svelte'
   import { slide } from 'svelte/transition'
   import SettingsPreview from './SettingsPreview.svelte'
@@ -8,8 +12,9 @@
   import { rankedChallenge, similarChallenge } from './official-challenges'
   import { ratingRows, resolveRatings, suggestedRatings, validRatings } from './ratings'
   import { batchUrl } from './share-settings'
-  let { initial, fromReady, known, onsaveandstart, onsaveandbatch, onapply, onchallenge, oncancel }: {
+  let { initial, draftName, fromReady, known, onsaveandstart, onsaveandbatch, onapply, onchallenge, oncancel }: {
     initial: Preset
+    draftName?: string
     fromReady: boolean
     known: Preset[]
     onsaveandstart: (p: Preset) => void
@@ -38,12 +43,18 @@
   onMount(() => {
     draft = editorPreset(initial)
     expandMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
-    if (initial.id === 'draft' || fromReady) name = initial.name === customPresetName ? '' : initial.name
+    if (draftName !== undefined) name = draftName
+    else if (initial.id === 'draft' || fromReady) name = initial.name === customPresetName ? '' : localizedPresetName(initial,locale())
   })
+  export function captureLanguageDraft() {
+    if (draft) return { preset:$state.snapshot(draft), name }
+  }
   let invalid = $derived(draft && draft.letters && draft.count > 26)
   let invalidTime = $derived(draft?.countdown && (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 3600))
   let invalidRatings = $derived(draft?.ratings && !validRatings(draft.ratings))
   let invalidSettings = $derived(invalid || invalidTime || invalidRatings)
+  let speedChoices = $derived(selectableSpeeds.map(speed =>
+    draft?.speed !== undefined && speedLabel(speed) === speedLabel(draft.speed) ? draft.speed : speed))
   let ranked = $derived(draft && !invalidSettings ? rankedChallenge(draft) : undefined)
   let recommendation = $derived(draft && !invalidSettings ? ranked ?? similarChallenge(draft) : undefined)
   let matchingPreset = $derived.by(() => {
@@ -91,104 +102,103 @@
 
 {#if draft}
   <div class="editor">
-    <div class="section-heading"><h1>棋盤設定</h1><button class="text-button" onclick={oncancel}>{fromReady ? '返回開局確認' : '回到首頁'}</button></div>
-    <fieldset><legend>棋盤類型</legend><div class="choices">
-      {#each layouts as layout}<button aria-pressed={draft.layout === layout} onclick={() => changeLayout(layout)}>{layout}</button>{/each}
+    <div class="section-heading"><h1>{t('boardSettings')}</h1><button class="text-button" onclick={oncancel}>{fromReady ? t('backToReview') : t('backHome')}</button></div>
+    <fieldset><legend>{t('boardType')}</legend><div class="choices">
+      {#each layouts as layout}<button aria-pressed={draft.layout === layout} onclick={() => changeLayout(layout)}>{localLabel(layout,locale())}</button>{/each}
     </div></fieldset>
     <div class="editor-layout"><div class="editor-controls">
-    <fieldset><legend>格數</legend><div class="choices">
+    <fieldset><legend>{t('cellCount')}</legend><div class="choices">
       {#each counts[draft.layout] as size}<button aria-pressed={draft.count === size} onclick={() => { if (draft) draft.count = size }}>{size}</button>{/each}
     </div></fieldset>
     {#if draft.layout === '不規則多邊形'}
-      <label class="form-label">棋盤外框<select bind:value={draft.outline}>
+      <label class="form-label">{t('boardOutline')}<select bind:value={draft.outline}>
         <option value="square">{outlineLabels.square}</option><option value="circle">{outlineLabels.circle}</option>
       </select></label>
     {/if}
     <div class="field-pair">
-      <label>符號<select bind:value={draft.letters}><option value={false}>數字</option><option value={true}>字母 A–Z</option></select></label>
-      <label>順序<select bind:value={draft.reverse}><option value={false}>升序</option><option value={true}>降序</option></select></label>
+      <label>{t('symbols')}<select bind:value={draft.letters}><option value={false}>{t('numbers')}</option><option value={true}>{t('letters')}</option></select></label>
+      <label>{t('sequence')}<select bind:value={draft.reverse}><option value={false}>{t('ascending')}</option><option value={true}>{t('descending')}</option></select></label>
     </div>
-    {#if invalid}<p role="alert" class="note">字母模式最多 26 格，請調低格數或改用數字。</p>{/if}
+    {#if invalid}<p role="alert" class="note">{t('letterLimit')}</p>{/if}
     <div class="switch-list">
-      <label>標記找到的<input type="checkbox" bind:checked={draft.mark}></label>
+      <label>{t('markFound')}<input type="checkbox" bind:checked={draft.mark}></label>
       <div class="option-group">
-        <label>動態<input type="checkbox" aria-controls="motion-options" aria-expanded={draft.motion} bind:checked={draft.motion}></label>
+        <label>{t('motion')}<input type="checkbox" aria-controls="motion-options" aria-expanded={draft.motion} bind:checked={draft.motion}></label>
         {#if draft.motion}<div id="motion-options" class="sub-option" transition:slide={{duration:expandMs}}>
-          <label>動態類型<select bind:value={draft.motionStyle}>
-            {#each motionStylesFor(draft.layout) as style}<option value={style}>{motionLabels[style]}</option>{/each}
+          <label>{t('motionType')}<select bind:value={draft.motionStyle}>
+            {#each motionStylesFor(draft.layout) as style}<option value={style}>{localLabel(motionLabels[style],locale())}</option>{/each}
           </select></label>
-          <label>速度<select bind:value={draft.speed}>
-            {#if draft.speed !== undefined && !selectableSpeeds.includes(draft.speed)}<option value={draft.speed}>舊設定 · {speedLabel(draft.speed)}</option>{/if}
-            {#each selectableSpeeds as speed, index}<option value={speed}>{['慢','中','快'][index]} · {speedLabel(speed)}</option>{/each}
+          <label>{t('speed')}<select bind:value={draft.speed}>
+            {#each speedChoices as speed}<option value={speed}>{localLabel(speedLabel(speed),locale())}</option>{/each}
           </select></label>
           {#if draft.motionStyle === 'rotate'}
-            <label>旋轉方向<select bind:value={draft.direction}>
-              {#each rotationDirectionsFor(draft.layout) as direction}<option value={direction}>{directions[direction]}</option>{/each}
+            <label>{t('rotationDirection')}<select bind:value={draft.direction}>
+              {#each rotationDirectionsFor(draft.layout) as direction}<option value={direction}>{localLabel(directions[direction],locale())}</option>{/each}
             </select></label>
           {:else if draft.motionStyle === 'wave'}
             {#if draft.waveDirection && draft.waveDirection !== 'turning'}
-              <label>波浪方向<select bind:value={draft.waveDirection}>
-                <option value={draft.waveDirection}>舊設定 · {waveDirections[draft.waveDirection]}</option>
+              <label>{t('waveDirection')}<select bind:value={draft.waveDirection}>
+                <option value={draft.waveDirection}>{t('oldSetting')} {waveDirections[draft.waveDirection]}</option>
                 <option value="turning">{waveDirections.turning}</option>
               </select></label>
             {/if}
           {/if}
         </div>{/if}
       </div>
-      <label>顯示尋找目標<input type="checkbox" bind:checked={draft.showTarget}></label>
-      <label>誤點時變色<input type="checkbox" bind:checked={draft.flashErrors}></label>
+      <label>{t('showTarget')}<input type="checkbox" bind:checked={draft.showTarget}></label>
+      <label>{t('flashErrors')}<input type="checkbox" bind:checked={draft.flashErrors}></label>
       <div class="option-group">
-        <label>記憶預覽<input type="checkbox" aria-controls="memory-options" aria-expanded={draft.memory} bind:checked={draft.memory}></label>
+        <label>{t('memoryPreview')}<input type="checkbox" aria-controls="memory-options" aria-expanded={draft.memory} bind:checked={draft.memory}></label>
         {#if draft.memory}<div id="memory-options" class="sub-option" transition:slide={{duration:expandMs}}>
-          <label>記憶秒數<select bind:value={draft.seconds}>{#each memorySeconds as s}<option value={s}>{s} 秒</option>{/each}</select></label>
+          <label>{t('memorySeconds')}<select bind:value={draft.seconds}>{#each memorySeconds as s}<option value={s}>{s} {t('seconds')}</option>{/each}</select></label>
         </div>{/if}
       </div>
       <div class="option-group">
-        <label>倒數限時<input type="checkbox" aria-controls="limit-options" aria-expanded={draft.countdown} bind:checked={draft.countdown}></label>
+        <label>{t('timeLimit')}<input type="checkbox" aria-controls="limit-options" aria-expanded={draft.countdown} bind:checked={draft.countdown}></label>
         {#if draft.countdown}<div id="limit-options" class="sub-option" transition:slide={{duration:expandMs}}>
-          <label>限時秒數<input type="number" min="1" max="3600" step="1" bind:value={draft.limit}></label>
-          {#if invalidTime}<p class="note" role="alert">請輸入 1 至 3600 的整數秒數。</p>{/if}
+          <label>{t('limitSeconds')}<input type="number" min="1" max="3600" step="1" bind:value={draft.limit}></label>
+          {#if invalidTime}<p class="note" role="alert">{t('invalidLimit')}</p>{/if}
         </div>{/if}
       </div>
     </div>
     <details class="rule-summary rating-settings">
-      <summary>用時評價</summary>
-      <p>預設門檻會依格數、順序、符號與動態調整。</p>
+      <summary>{t('timeRating')}</summary>
+      <p>{t('ratingDefaults')}</p>
       {#if draft.ratings}
         {#each draft.ratings.tiers as tier, index}
           <div class="field-pair">
-            <label>門檻 {index + 1}（秒）<input type="number" min="0.5" max="3600" step="0.5" bind:value={tier.seconds}></label>
-            <label>評價 {index + 1}<input type="text" maxlength="16" bind:value={tier.title}></label>
+            <label>{t('threshold')} {index + 1}{t('secondsParen')}<input type="number" min="0.5" max="3600" step="0.5" bind:value={tier.seconds}></label>
+            <label>{t('rating')} {index + 1}<input type="text" maxlength="16" bind:value={tier.title}></label>
           </div>
         {/each}
-        <label class="form-label">超過最後門檻<input type="text" maxlength="16" bind:value={draft.ratings.fallback}></label>
-        <button class="text-button" onclick={() => { if (draft) draft.ratings = undefined }}>恢復預設門檻</button>
+        <label class="form-label">{t('aboveLastThreshold')}<input type="text" maxlength="16" bind:value={draft.ratings.fallback}></label>
+        <button class="text-button" onclick={() => { if (draft) draft.ratings = undefined }}>{t('resetThresholds')}</button>
       {:else}
-        <dl class="rating-preview">{#each ratingRows(suggestedRatings(draft)) as row}<div><dt>{row.title}</dt><dd>{row.time} 秒</dd></div>{/each}</dl>
-        <button class="text-button" onclick={() => { if (draft) draft.ratings = suggestedRatings(draft) }}>自訂評價門檻</button>
+        <dl class="rating-preview">{#each ratingRows(suggestedRatings(draft)) as row}<div><dt>{localLabel(row.title,locale())}</dt><dd>{row.time} {t('seconds')}</dd></div>{/each}</dl>
+        <button class="text-button" onclick={() => { if (draft) draft.ratings = suggestedRatings(draft) }}>{t('customThresholds')}</button>
       {/if}
     </details>
-    {#if invalidRatings}<p class="note" role="alert">門檻須依序增加，每格以 0.5 秒為單位，並填寫各級評價。</p>{/if}
-    <label class="form-label">預設名稱<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="為這組設定命名" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
-    {#if missingName}<p class="note" id="preset-name-error" role="alert">請輸入預設名稱。</p>{/if}
+    {#if invalidRatings}<p class="note" role="alert">{t('invalidThresholds')}</p>{/if}
+    <label class="form-label">{t('presetName')}<input type="text" maxlength="32" bind:this={nameField} bind:value={name} placeholder="{t('nameThisSetup')}" aria-invalid={missingName} aria-describedby={missingName ? 'preset-name-error' : undefined}></label>
+    {#if missingName}<p class="note" id="preset-name-error" role="alert">{t('enterPresetName')}</p>{/if}
     {#if recommendation}
       <div class="editor-recommendation">
         <div aria-live="polite">
-          <p>這組配置{ranked ? '符合官方' : '接近官方'}「<strong>{recommendation.title}</strong>」{ranked ? '的排名規則' : ''}。</p>
-          <p class="ranking-note">{ranked ? '完成後自動提交排名。' : '用目前自訂配置遊玩時，只記錄個人成績。'}</p>
+          <p>{t('thisSetup')} {ranked ? t('matchesOfficial') : t('similarToOfficial')} <strong>{localizedChallengeTitle(recommendation,locale())}</strong>{locale() === 'en' ? '.' : '。'}</p>
+          <p class="ranking-note">{ranked ? t('submittedAutomatically') : t('customWorldRanking')}</p>
         </div>
-        <button class="text-button" type="button" aria-label={'直接挑戰「' + recommendation.title + '」'}
-          onclick={launchOfficial}>直接挑戰 <Icon name="arrow"/></button>
+        <button class="text-button" type="button" aria-label={t('tryOfficialAria') + localizedChallengeTitle(recommendation,locale()) + '」'}
+          onclick={launchOfficial}>{t('tryOfficial')} <Icon name="arrow"/></button>
       </div>
     {/if}
     <div class="editor-action-area">
       <div class="actions editor-actions">
-        <button class="secondary" disabled={!!matchingPreset || invalidSettings} onclick={() => saveDraft(onsaveandstart)}>{matchingPreset ? '已經是預設' : '儲存並開始'}</button>
-        <button class="primary" disabled={invalidSettings} onclick={previewDraft}>預覽設定</button>
+        <button class="secondary" disabled={!!matchingPreset || invalidSettings} onclick={() => saveDraft(onsaveandstart)}>{matchingPreset ? t('presetExists') : t('saveAndStart')}</button>
+        <button class="primary" disabled={invalidSettings} onclick={previewDraft}>{t('previewSetup')}</button>
         {#if matchingPreset}
-          <a class="text-button editor-batch-action" href={batchUrl(matchingPreset)}>前往批量生成</a>
+          <a class="text-button editor-batch-action" href={localPath(batchUrl(matchingPreset))}>{t('goToWorksheets')}</a>
         {:else}
-          <button class="text-button editor-batch-action" disabled={invalidSettings} onclick={() => saveDraft(onsaveandbatch)}>儲存並前往批量生成</button>
+          <button class="text-button editor-batch-action" disabled={invalidSettings} onclick={() => saveDraft(onsaveandbatch)}>{t('saveAndGoToWorksheets')}</button>
         {/if}
       </div>
     </div>

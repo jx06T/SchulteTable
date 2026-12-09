@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale } = useI18n()
   import type { Preset } from './presets'
   import { cellPose, posedCenter, poseTransform, sampleBoard, still } from './board-layout'
   import { symbol } from './presets'
@@ -17,7 +20,7 @@
   })
 </script>
 
-<svg viewBox="0 0 256 256" role={onpick ? 'group' : 'img'} aria-label={preset.layout + '預覽'}>
+<svg viewBox="0 0 256 256" role={onpick ? 'group' : 'img'} aria-label={localLabel(preset.layout,locale()) +(locale() === 'en' ? ' ' : '')+t('preview')}>
   {#each cells as cell, i}
     {@const pose = animate ? cellPose(preset,cell,i,time) : still}
     {@const [x,y] = posedCenter(cell.center,pose)}

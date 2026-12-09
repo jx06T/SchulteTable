@@ -4,6 +4,8 @@ import { readResult, sharedResultsApi } from './shared-results'
 import { clearExpiredRounds, rankedRecordsApi } from './ranked-records'
 import { privateJson, randomId } from './http'
 import { canonicalRedirects, productionOrigin } from '../src/lib/site-routes'
+import { localeFromPath, localizedPath, unlocalizedPath } from '../src/lib/locale'
+import { translate } from '../src/lib/messages'
 
 const productionHost = new URL(productionOrigin).hostname
 
@@ -17,7 +19,7 @@ function logFailure(request: Request, operation: string, status: number, error?:
 
 function unavailableShare(request: Request, error?: unknown) {
   logFailure(request,'share-page',503,error)
-  return new Response(request.method === 'HEAD' ? null : '暫時無法讀取成績，請稍後再試。',{
+  return new Response(request.method === 'HEAD' ? null : translate(localeFromPath(new URL(request.url).pathname),'scoreUnavailable'),{
     status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
   })
 }
@@ -44,7 +46,9 @@ export default {
         return privateJson({error:'temporarily_unavailable',requestId},503)
       }
     }
-    if (!url.pathname.startsWith('/share/')) {
+    const locale = localeFromPath(url.pathname)
+    const path = unlocalizedPath(url.pathname)
+    if (!path.startsWith('/share/')) {
       const alias = canonicalRedirects.get(url.pathname)
       if (alias && (request.method === 'GET' || request.method === 'HEAD')) {
         const destination = new URL(alias,url)
@@ -61,7 +65,7 @@ export default {
       return new Response(null,{ status:405, headers:{ Allow:'GET, HEAD' } })
     }
 
-    const id = url.pathname.slice('/share/'.length)
+    const id = path.slice('/share/'.length)
     let payload: string | null = null
     if (storedShareId.test(id)) {
       try { payload = await readResult(env.DB,id) }
@@ -69,16 +73,18 @@ export default {
     }
     const stored = payload ? parseSharePayload(payload) : null
     if (payload && !stored) return unavailableShare(request)
-    const share = stored ? {result:stored} : readSharedResult(url)
+    const shareAddress = new URL(url)
+    shareAddress.pathname = path
+    const share = stored ? {result:stored} : readSharedResult(shareAddress)
     if (!share) return env.ASSETS.fetch(request)
     if ('settings' in share) {
-      const target = new URL(share.preset ? boardPath(share.preset) : '/#ready?',url)
+      const target = new URL(localizedPath(share.preset ? boardPath(share.preset) : '/#ready?',locale),url)
       if (share.preset && share.recovered) target.search = share.settings.toString()
       return Response.redirect(target,302)
     }
     const { result } = share
 
-    const page = await env.ASSETS.fetch(new Request(new URL('/',url),{ method:request.method }))
+    const page = await env.ASSETS.fetch(new Request(new URL(localizedPath('/',locale),url),{ method:request.method }))
     if (!page.ok) return page
     const headers = new Headers(page.headers)
     headers.set('Cache-Control','no-store')
@@ -87,9 +93,9 @@ export default {
     headers.delete('Last-Modified')
     if (request.method === 'HEAD') return new Response(null,{ headers })
 
-    const title = sharedResultTitle(result)
-    const description = sharedResultText({...result,nickname:result.nickname || '匿名玩家'})
-    const shareUrl = stored ? new URL(url.pathname,url).href : sharedResultUrl(result,url.origin)
+    const title = sharedResultTitle(result,locale)
+    const description = sharedResultText({...result,nickname:result.nickname || translate(locale,'anonymous')},locale)
+    const shareUrl = stored ? new URL(url.pathname,url).href : sharedResultUrl(result,url.origin,locale)
     const image = new URL('/social-card.png',url).href
     return new HTMLRewriter()
       .on('title',{ element:element => { element.setInnerContent(title) } })
@@ -98,6 +104,7 @@ export default {
       .on('meta[property="og:url"]',{ element:element => { element.setAttribute('content',shareUrl) } })
       .on('meta[property="og:image"], meta[name="twitter:image"]',{ element:element => { element.setAttribute('content',image) } })
       .on('link[rel="canonical"]',{ element:element => { element.setAttribute('href',shareUrl) } })
+      .on('link[rel="alternate"][hreflang]',{ element:element => { element.remove() } })
       .on('#app',{ element:element => { element.setInnerContent(description) } })
       .on('head',{ element:element => {
         if (stored && payload) element.append(`<script id="shared-result" data-id="${id}" type="application/json">${payload.replaceAll('<','\\u003c')}</script>`,{html:true})

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Generate randomized A4 Schulte Table worksheets. Download PDFs with one or two boards per page, ratings, and a QR code.">
+    <meta property="og:title" content="Schulte Table Worksheet Generator">
+    <meta property="og:description" content="Generate randomized A4 Schulte Table worksheets. Download PDFs with one or two boards per page, ratings, and a QR code.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#ecebe6">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/src/app.css">
+    <title>Schulte Table Worksheet Generator · Schulte Table</title>
+  </head>
+  <body>
+    <!-- content-layout -->
+      <div class="section-heading"><h1>Schulte Table Worksheet Generator</h1></div>
+      <p class="page-lead">Choose a board and download 1 to 20 A4 pages of randomly generated practice puzzles.</p>
+      <p class="page-lead">Set the cell count, number order, and other options in <a href="/en#edit">Custom Settings</a> before opening this generator.</p>
+      <div id="app"><!-- worksheet-preview --></div>
+      <noscript><p class="note">Enable JavaScript to customize or download worksheets. A classic 5×5 sample is shown above.</p></noscript>
+      <article class="about-content worksheet-guide">
+        <section><h2>Download and print</h2><ol>
+          <li>Choose the board, page count, and layout. Portrait fits one board and landscape fits two.</li>
+          <li>Select Generate and Download PDF. Each puzzle is shuffled separately.</li>
+          <li>Open the PDF, choose A4, and match the document orientation. Use Fit to Page if the printer needs extra margin.</li>
+        </ol></section>
+        <section><h2>Board sizes and QR codes</h2><p>Classic grids run from 3×3 to 7×7. The <a href="/en/guide/variants">variant guide</a> compares the other layouts and sizes. Letter mode supports up to 26 cells.</p><p>Each worksheet includes the search order and time ratings. The QR code opens the same settings online, where starting a round generates a fresh board and enables any selected motion and timing settings.</p></section>
+        <p><a class="text-button" href="/en/boards/classic">Play the Classic Schulte Table Online</a></p>
+      </article>
+    <script type="module" src="/src/worksheets-main.ts"></script>
+    <!-- /content-layout -->
+  </body>
+</html>

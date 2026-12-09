@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Compare five Schulte Table layouts and try wave, rotating ring, honeycomb, Voronoi, and scatter challenges.">
+    <meta property="og:title" content="Schulte Table Variants and Board Shapes">
+    <meta property="og:description" content="Compare five Schulte Table layouts and try wave, rotating ring, honeycomb, Voronoi, and scatter challenges.">
+    <meta property="og:type" content="article">
+    <meta name="theme-color" content="#ecebe6">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/src/app.css">
+    <title>Schulte Table Variants and Board Shapes · Schulte Table</title>
+  </head>
+  <body>
+    <!-- content-layout -->
+      <div class="section-heading"><h1>Schulte Table Boards and Variants</h1></div>
+      <article class="about-content">
+        <p>All five Schulte Table layouts start with the same task: find the numbers in order. Cell shape, spacing, and motion change how you search. Choose a layout and then adjust its size, order, or motion.</p>
+        <section><h2>Compare the five boards</h2>
+          <div class="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/classic-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="Classic 5×5 Schulte grid with numbers shuffled across five rows and columns.">
+              <figcaption><h3><a class="underline underline-offset-4" href="/en/boards/classic">Classic Grid</a></h3><p>The classic 5×5 board shuffles 1 through 25 into five rows and columns. Sizes range from 3×3 to 7×7. Use the rows and columns to remember locations, or try the <!-- challenge:g-variant --> to follow cells as a wave moves across the 25-cell board.</p></figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/rotating-ring-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="A fixed center cell surrounded by two rings of numbered sectors.">
+              <figcaption><h3><a class="underline underline-offset-4" href="/en/boards/rings">Concentric Rings</a></h3><p>Choose a concentric ring board with 13 to 61 cells. The center stays fixed, and adjacent rings turn in opposite directions by default. On <!-- challenge:r-variant --> every ring turns the same way at a different speed. In <!-- challenge:r-expert --> the rings change direction at different times. Try remembering which ring holds the next number.</p></figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/honeycomb-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="Nineteen numbered hexagons arranged in staggered rows.">
+              <figcaption><h3><a class="underline underline-offset-4" href="/en/boards/honeycomb">Honeycomb</a></h3><p>Each cell is a hexagon, and neighboring cells line up diagonally. Choose 7, 19, 37, or 61 cells. Scan along a diagonal or work from the outside toward the center. In <!-- challenge:h-expert --> the entire 37-cell board rotates.</p></figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/voronoi-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="Twenty-five irregular polygons fit together inside a square outline.">
+              <figcaption><h3><a class="underline underline-offset-4" href="/en/boards/polygon">Irregular Polygons</a></h3><p>A Voronoi partition fills the board with 12 to 50 polygons of different shapes and sizes. Use distinctive corners or long edges to remember where numbers sit. The <!-- challenge:p-variant --> rotates the whole board inside a circular outline.</p></figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/random-scatter-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="Twenty-five numbered circles scattered with open space between them.">
+              <figcaption><h3><a class="underline underline-offset-4" href="/en/boards/scatter">Random Scatter</a></h3><p>Each of the 9 to 49 numbers sits inside a separate circle. The default circles drift slowly, so it helps to scan in sections. In <!-- challenge:s-expert --> circles move intermittently and nearby circles make room.</p></figcaption>
+            </figure>
+          </div>
+        </section>
+        <section><h2>Three ways to change the rules</h2><ul>
+          <li><strong>Reverse order</strong> · Start with the highest number and work down to 1.</li>
+          <li><strong>Letters</strong> · Search for letters instead of numbers, with up to 26 cells.</li>
+          <li><strong>Memory preview</strong> · Look at the board before the symbols are hidden, then find their locations in order.</li>
+        </ul><p>Try changes in <a href="/en#edit">Custom Settings</a>. To compare your times, play several rounds with the same rules and read the <a href="/en/guide/scoring">scoring guide</a>.</p></section>
+      </article>
+      <div class="page-end-cta"><a class="primary start" href="/en">Choose a Board</a></div>
+    <!-- /content-layout -->
+  </body>
+</html>

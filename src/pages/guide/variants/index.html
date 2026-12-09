@@ -14,18 +14,48 @@
   </head>
   <body>
     <!-- content-layout -->
-      <div class="section-heading"><h1>舒爾特方格的棋盤與變體</h1></div>
+      <div class="section-heading"><h1 class="text-balance">舒爾特方格的棋盤與變體</h1></div>
       <article class="about-content">
-        <p>五種棋盤都可以依順序找目標。更換棋盤會改變你掃視的路線。增加格數、改變尋找順序或開啟動態，則會改變同一版型的玩法。</p>
+        <p>五種舒爾特方格變體都以依序找數字為主。從經典 5×5 到旋轉圓環，格子的形狀、數字排列和移動方式會改變你的搜尋路線。可以先選一種棋盤，再調整格數、順序或動態。</p>
         <section>
           <h2>比較五種棋盤</h2>
-          <ul>
-            <li><a href="/boards/classic"><strong>經典方格</strong></a>　3×3 至 7×7。清楚的行列適合先練習搜尋順序，想保留 25 格但增加動態，可在首頁選「波浪方格」。</li>
-            <li><a href="/boards/rings"><strong>同心圓環</strong></a>　13 至 61 格。按圈掃視容易定位。先試內外圈反向，再比較同向差速與不定時換向。</li>
-            <li><a href="/boards/honeycomb"><strong>蜂巢</strong></a>　7、19、37 或 61 格。從斜向的六角格掃視。可先玩 19 格，熟悉後再試同盤旋轉的「蜂巢飛輪」。</li>
-            <li><a href="/boards/polygon"><strong>不規則多邊形</strong></a>　12 至 50 格。格形每局不同。想保留相似的尋找順序，可以比較方形外框與圓形外框。</li>
-            <li><a href="/boards/scatter"><strong>隨機散佈</strong></a>　9 至 49 格。圓圈之間有空隙，適合按區域搜尋。漂移會緩慢移動，「借過一下」則會有圓圈間歇移位。</li>
-          </ul>
+          <div class="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/classic-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="經典 5×5 舒爾特方格，1 到 25 打散排在五行五列中">
+              <figcaption>
+                <h3><a class="underline underline-offset-4" href="/boards/classic">經典方格</a></h3>
+                <p>經典 5×5 將 1 到 25 打散在五行五列中，也可選 3×3 至 7×7。固定的行列方便記住下一個數字在哪一區。想在 25 格加入動態，可以試<!-- challenge:g-variant -->，格子會沿著緩慢轉向的波浪擺動。</p>
+              </figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/rotating-ring-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="25 格同心圓環棋盤，中央一格，外側數字分布在兩圈扇形格內">
+              <figcaption>
+                <h3><a class="underline underline-offset-4" href="/boards/rings">同心圓環</a></h3>
+                <p>同心圓環可選 13 至 61 格，圓心固定，外圈由扇形格組成。預設相鄰圓環反向旋轉。<!-- challenge:r-variant -->的各圈往同一方向轉，速度各不相同。<!-- challenge:r-expert -->則讓各圈在不同時間反轉。搜尋時可以先記住目標在哪一圈。</p>
+              </figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/honeycomb-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="19 格蜂巢舒爾特方格，六角格沿斜線交錯相連">
+              <figcaption>
+                <h3><a class="underline underline-offset-4" href="/boards/honeycomb">蜂巢</a></h3>
+                <p>蜂巢棋盤每一格都是六邊形，相鄰的六角格沿斜線交錯排列。可選 7、19、37 或 61 格，試著沿斜線掃視，或從外圍往中心找數字。<!-- challenge:h-expert -->會讓整個 37 格蜂巢一起旋轉。</p>
+              </figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/voronoi-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="25 格不規則多邊形棋盤，大小與邊界各異的格子鋪滿方形外框">
+              <figcaption>
+                <h3><a class="underline underline-offset-4" href="/boards/polygon">不規則多邊形</a></h3>
+                <p>不規則多邊形棋盤用 Voronoi 分割生成 12 至 50 格，大小和邊數各異的格子會鋪滿外框。每局輪廓都可能不同，可以靠格子的尖角或較長的邊來定位。<!-- challenge:p-variant -->採圓形外框，整盤會一起旋轉。</p>
+              </figcaption>
+            </figure>
+            <figure class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:block">
+              <img class="w-full border border-ink sm:mb-3" src="/board-previews/random-scatter-schulte-grid.svg" width="288" height="288" loading="lazy" decoding="async" alt="25 個內含數字的圓圈散佈在棋盤上，圓圈之間留有空隙">
+              <figcaption>
+                <h3><a class="underline underline-offset-4" href="/boards/scatter">隨機散佈</a></h3>
+                <p>隨機散佈有 9 至 49 格，每個數字放在獨立的圓圈內，圓圈之間留有空隙。預設會緩慢漂移，可以先分區搜尋。<!-- challenge:s-expert -->則會讓圓圈間歇移位，附近的圓圈會讓出空間。</p>
+              </figcaption>
+            </figure>
+          </div>
         </section>
         <section>
           <h2>改變規則的三種方式</h2>

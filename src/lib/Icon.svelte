@@ -1,8 +1,8 @@
 <script lang="ts">
-  let { name }: { name: 'arrow' | 'scatter' | 'shuffle' | 'history' } = $props()
+  let { name, size = 24 }: { name: 'arrow' | 'scatter' | 'shuffle' | 'history'; size?: number } = $props()
 </script>
 
-<svg class="inline-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+<svg class="inline-icon" viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden="true">
   {#if name === 'arrow'}
     <path d="M5 19 19 5M9 5h10v10" stroke="currentColor" stroke-width="1.8"/>
   {:else if name === 'shuffle'}

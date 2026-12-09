@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { localizedPresetName, localizedBoardPage } from './localized-game'
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale, localPath } = useI18n()
   import { onDestroy } from 'svelte'
   import SettingsPreview from './SettingsPreview.svelte'
   import Icon from './Icon.svelte'
-  import { boardPageFor } from './board-pages'
   import { rankedChallenge } from './official-challenges'
   import { defaultDirection, defaultSpeed, directions, range, type Preset } from './presets'
   import { defaultWaveDirection, motionLabels, motionStyleFor, outlineLabels, speedLabel, waveDirections } from './preset-config'
@@ -23,7 +26,7 @@
   let canShareImage = $derived(!!file && !!navigator.canShare?.({files:[file]}))
   let disposed = false
   let exporting = $state(false)
-  let boardPage = $derived(boardPageFor(preset.layout))
+  let boardPage = $derived(localizedBoardPage(preset.layout,locale()))
   let ranked = $derived(rankedChallenge(preset))
   let best = $state<{ key: string; elapsed: number | null }>()
   let bestLabel = $derived(best && best.key === ranked?.key && best.elapsed != null ? clock(best.elapsed) : undefined)
@@ -40,14 +43,14 @@
   })
   let motionStyle = $derived(motionStyleFor(preset))
   let feedbackOptions = $derived([
-    { label: '標記找到的', enabled: preset.mark },
-    { label: '目標提示', enabled: preset.showTarget },
-    { label: '誤點變色', enabled: preset.flashErrors }
+    { label: t('markFound'), enabled: preset.mark },
+    { label: t('targetHint'), enabled: preset.showTarget },
+    { label: t('flashErrorsShort'), enabled: preset.flashErrors }
   ])
   async function copy() {
-    const url = gameUrl(preset,location.origin)
-    try { await navigator.clipboard.writeText(url); message = '已複製設定連結。' }
-    catch { manualUrl = url; message = '可選取下方網址並複製。' }
+    const url = gameUrl(preset,location.origin,locale())
+    try { await navigator.clipboard.writeText(url); message = t('settingsCopied') }
+    catch { manualUrl = url; message = t('selectToCopy') }
   }
   async function exportBoard(format: 'pdf' | 'png') {
     if (exporting) return
@@ -56,19 +59,19 @@
     try {
       const { worksheetImage, worksheetPdf } = await import('./worksheet-files')
       if (format === 'pdf') {
-        const pdf = await worksheetPdf(snapshot,[boardSeed],1)
+        const pdf = await worksheetPdf(snapshot,[boardSeed],1,undefined,locale())
         if (!disposed) download(pdf)
       } else {
-        const image = await worksheetImage(snapshot,boardSeed)
+        const image = await worksheetImage(snapshot,boardSeed,locale())
         const preview = await imageDataUrl(image)
         if (disposed) return
         file = image
         imageUrl = preview
         if (matchMedia('(pointer: fine)').matches) download(image)
       }
-      message = format === 'pdf' ? '已匯出棋盤練習單。' : '棋盤圖片已產生。'
+      message = format === 'pdf' ? t('worksheetExported') : t('boardImageReady')
     } catch {
-      message = '無法匯出棋盤練習單，請再試一次。'
+      message = t('worksheetFailed')
     } finally {
       exporting = false
     }
@@ -76,7 +79,7 @@
   async function shareImage() {
     if (!file) return
     try { await navigator.share({files:[file]}) }
-    catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) message = '分享未完成，可以儲存 PNG。' }
+    catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) message = t('shareFailedUsePng') }
   }
   function clearImage() {
     imageUrl = ''
@@ -85,60 +88,67 @@
   function reroll() {
     seed = randomSeed()
     clearImage()
-    message = '已重新生成題目。'
+    message = t('worksheetRegenerated')
   }
   onDestroy(() => { disposed = true })
 </script>
+
+{#snippet newTabLink(href: string, label: string)}
+  <a class="text-button" href={localPath(href)} target="_blank" rel="noopener">
+    {label}<span class="ms-0.5 me-1 inline-flex align-middle"><Icon name="arrow" size={14}/></span><span class="sr-only">{t('newTab')}</span>
+  </a>
+{/snippet}
+
 <section class="interior ready-page">
-  <div class="section-heading"><h1>{preset.layout}</h1><button class="text-button" onclick={onback}>返回</button></div>
+  <div class="section-heading"><h1>{localLabel(preset.layout,locale())}</h1><button class="text-button" onclick={onback}>{t('back')}</button></div>
   <SettingsPreview {preset} {seed} editable={false}/>
-  <button class="primary start ready-start" type="button" onclick={onstart}>開始遊戲 <Icon name="arrow"/></button>
+  <button class="primary start ready-start" type="button" onclick={onstart}>{t('navGame')} <Icon name="arrow"/></button>
   <p class="note ranking-note ready-ranking">
     {#if ranked}
-      <span>完成後自動提交排名 · <a class="text-button" href={'/me?board='+ranked.key}>查看排行榜</a></span>
-      {#if bestLabel}<span class="preview-best">最佳用時 <strong>{bestLabel}</strong></span>{/if}
-    {:else}只記錄個人成績{/if}
+      <span>{t('submittedAutomaticallyInline')} {@render newTabLink('/me?board='+ranked.key,t('viewLeaderboard'))}</span>
+      {#if bestLabel}<span class="preview-best">{t('bestTime')} <strong>{bestLabel}</strong></span>{/if}
+    {:else}{t('personalOnly')}{/if}
   </p>
   <div class="minor-tools">
-    <button class="text-button" onclick={onedit}>修改設定</button>
-    <button class="text-button" onclick={copy}>複製挑戰連結</button>
-    <button class="text-button" disabled={added} onclick={onadd}>{added ? '已經是預設' : '加入預設'}</button>
+    <button class="text-button" onclick={onedit}>{t('editSetup')}</button>
+    <button class="text-button" onclick={copy}>{t('copyChallenge')}</button>
+    <button class="text-button" disabled={added} onclick={onadd}>{added ? t('presetExists') : t('addPreset')}</button>
   </div>
-  <section class="ready-details"><h2>玩法細節</h2>
+  <section class="ready-details"><h2>{t('playDetails')}</h2>
     {#if boardPage}
       <p class="note">{boardPage.english} · {boardPage.heading}</p>
       <p>{boardPage.detail}</p>
-      <p><a class="text-button" href="/guide/variants">比較五種棋盤玩法</a></p>
+      <p>{@render newTabLink('/guide/variants',t('compareBoards'))}</p>
     {/if}
     <dl class="ready-rules">
-      <div><dt>順序</dt><dd>{range(preset).join(' → ')}</dd></div>
-      {#if preset.memory}<div><dt>記憶</dt><dd>預覽 {preset.seconds} 秒</dd></div>{/if}
-      {#if preset.layout === '不規則多邊形'}<div><dt>外框</dt><dd>{outlineLabels[preset.outline ?? 'square']}</dd></div>{/if}
+      <div><dt>{t('sequence')}</dt><dd>{range(preset).join(' → ')}</dd></div>
+      {#if preset.memory}<div><dt>{t('memory')}</dt><dd>{t('preview')} {preset.seconds} {t('seconds')}</dd></div>{/if}
+      {#if preset.layout === '不規則多邊形'}<div><dt>{t('outline')}</dt><dd>{localLabel(outlineLabels[preset.outline ?? 'square'],locale())}</dd></div>{/if}
       {#if preset.motion}
-        <div><dt>動態</dt><dd>{motionLabels[motionStyle]}{#if motionStyle === 'rotate'} · {directions[preset.direction ?? defaultDirection]}{:else if motionStyle === 'wave'} · {waveDirections[preset.waveDirection ?? defaultWaveDirection]}{/if} · 速度 {speedLabel(preset.speed ?? defaultSpeed)}</dd></div>
+        <div><dt>{t('motion')}</dt><dd>{localLabel(motionLabels[motionStyle],locale())}{#if motionStyle === 'rotate'} · {localLabel(directions[preset.direction ?? defaultDirection],locale())}{:else if motionStyle === 'wave'} · {localLabel(waveDirections[preset.waveDirection ?? defaultWaveDirection],locale())}{/if} · {locale() === 'en' ? localLabel(speedLabel(preset.speed ?? defaultSpeed),locale()) : speedLabel(preset.speed ?? defaultSpeed)+'速'}</dd></div>
       {/if}
-      <div><dt>啟用</dt><dd>{feedbackOptions.filter(option => option.enabled).map(option => option.label).join('、') || '無'}</dd></div>
-      <div><dt>關閉</dt><dd>{feedbackOptions.filter(option => !option.enabled).map(option => option.label).join('、') || '無'}</dd></div>
+      <div><dt>{t('enabled')}</dt><dd>{feedbackOptions.filter(option => option.enabled).map(option => option.label).join(locale() === 'en' ? ', ' : '、') || t('none')}</dd></div>
+      <div><dt>{locale() === 'en' ? 'Disabled' : '關閉'}</dt><dd>{feedbackOptions.filter(option => !option.enabled).map(option => option.label).join(locale() === 'en' ? ', ' : '、') || t('none')}</dd></div>
     </dl>
   </section>
-    <section class="ready-details"><h2>匯出棋盤</h2>
+    <section class="ready-details"><h2>{t('exportBoard')}</h2>
       <div class="minor-tools export-actions" aria-busy={exporting}>
-        <button class="secondary" disabled={exporting} onclick={reroll}>重新生成</button>
-        <button class="secondary" disabled={exporting} onclick={() => exportBoard('pdf')}>下載 PDF</button>
-        <button class="secondary" disabled={exporting} onclick={() => exportBoard('png')}>下載圖片</button>
-        <a class="text-button" href={batchUrl(preset)}>批量生成 PDF</a>
+        <button class="secondary" disabled={exporting} onclick={reroll}>{t('regenerate')}</button>
+        <button class="secondary" disabled={exporting} onclick={() => exportBoard('pdf')}>{t('downloadPdf')}</button>
+        <button class="secondary" disabled={exporting} onclick={() => exportBoard('png')}>{t('downloadImage')}</button>
+        <a class="text-button" href={localPath(batchUrl(preset))}>{t('batchPdf')}</a>
       </div>
       {#if file && imageUrl}
         <figure class="worksheet-inline">
-          <img src={imageUrl} alt={preset.name+'的棋盤練習單'} width="1240" height="1754"/>
+          <img src={imageUrl} alt={locale() === 'en' ? localizedPresetName(preset,locale())+' worksheet' : preset.name+'的棋盤練習單'} width="1240" height="1754"/>
           <div class="minor-tools export-actions">
-            {#if canShareImage}<button class="secondary" onclick={shareImage}>分享圖片</button>{/if}
-            <button class="secondary" onclick={() => file && download(file)}>儲存 PNG</button>
+            {#if canShareImage}<button class="secondary" onclick={shareImage}>{t('shareImage')}</button>{/if}
+            <button class="secondary" onclick={() => file && download(file)}>{t('savePng')}</button>
           </div>
-          <figcaption class="note hold-to-save">在手機上長按圖片即可儲存。</figcaption>
+          <figcaption class="note hold-to-save">{t('pressToSave')}</figcaption>
         </figure>
       {/if}
     </section>
     {#if message}<p role="status">{message}</p>{/if}
-    {#if manualUrl}<input type="text" readonly value={manualUrl} aria-label="設定連結" onfocus={e=>e.currentTarget.select()}/>{/if}
+    {#if manualUrl}<input type="text" readonly value={manualUrl} aria-label="{t('setupLink')}" onfocus={e=>e.currentTarget.select()}/>{/if}
 </section>

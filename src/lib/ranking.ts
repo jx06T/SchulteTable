@@ -1,4 +1,5 @@
 import type { LayoutVersion } from './board-layout'
+import type { Locale } from './locale'
 
 export const openingDuration = 1950
 export const rankWindowMs = 24 * 60 * 60 * 1000
@@ -21,6 +22,7 @@ export function timeToPassCutoff(elapsed: number, cutoff: number) {
   return Math.max(100,elapsed-cutoff+100)
 }
 
-export function topTenGapLabel(ms: number) {
-  return `再快 ${(ms/1000).toFixed(1)} 秒可超過第 10 名`
+export function topTenGapLabel(ms: number, locale: Locale = 'zh-Hant') {
+  const seconds = (ms/1000).toFixed(1)
+  return locale === 'en' ? `Beat 10th place by improving ${seconds} s` : `再快 ${seconds} 秒可超過第 10 名`
 }

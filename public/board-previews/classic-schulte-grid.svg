@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="0 0 288 288">
+  <rect width="100%" height="100%" fill="#ecebe6"/>
+  <g transform="translate(16 16)" font-family="Arial, sans-serif" font-weight="700">
+      <path d="M0,0L51.2,0L51.2,51.2L0,51.2Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="25.6" y="25.6" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">22</text>
+      <path d="M51.2,0L102.4,0L102.4,51.2L51.2,51.2Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="76.8" y="25.6" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">23</text>
+      <path d="M102.4,0L153.6,0L153.6,51.2L102.4,51.2Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="128" y="25.6" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">7</text>
+      <path d="M153.6,0L204.8,0L204.8,51.2L153.6,51.2Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="179.2" y="25.6" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">17</text>
+      <path d="M204.8,0L256,0L256,51.2L204.8,51.2Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="230.4" y="25.6" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">24</text>
+      <path d="M0,51.2L51.2,51.2L51.2,102.4L0,102.4Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="25.6" y="76.8" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">18</text>
+      <path d="M51.2,51.2L102.4,51.2L102.4,102.4L51.2,102.4Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="76.8" y="76.8" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">25</text>
+      <path d="M102.4,51.2L153.6,51.2L153.6,102.4L102.4,102.4Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="128" y="76.8" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">6</text>
+      <path d="M153.6,51.2L204.8,51.2L204.8,102.4L153.6,102.4Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="179.2" y="76.8" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">4</text>
+      <path d="M204.8,51.2L256,51.2L256,102.4L204.8,102.4Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="230.4" y="76.8" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">5</text>
+      <path d="M0,102.4L51.2,102.4L51.2,153.6L0,153.6Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="25.6" y="128" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">12</text>
+      <path d="M51.2,102.4L102.4,102.4L102.4,153.6L51.2,153.6Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="76.8" y="128" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">11</text>
+      <path d="M102.4,102.4L153.6,102.4L153.6,153.6L102.4,153.6Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="128" y="128" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">19</text>
+      <path d="M153.6,102.4L204.8,102.4L204.8,153.6L153.6,153.6Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="179.2" y="128" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">15</text>
+      <path d="M204.8,102.4L256,102.4L256,153.6L204.8,153.6Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="230.4" y="128" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">9</text>
+      <path d="M0,153.6L51.2,153.6L51.2,204.8L0,204.8Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="25.6" y="179.2" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">8</text>
+      <path d="M51.2,153.6L102.4,153.6L102.4,204.8L51.2,204.8Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="76.8" y="179.2" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">3</text>
+      <path d="M102.4,153.6L153.6,153.6L153.6,204.8L102.4,204.8Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="128" y="179.2" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">20</text>
+      <path d="M153.6,153.6L204.8,153.6L204.8,204.8L153.6,204.8Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="179.2" y="179.2" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">13</text>
+      <path d="M204.8,153.6L256,153.6L256,204.8L204.8,204.8Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="230.4" y="179.2" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">21</text>
+      <path d="M0,204.8L51.2,204.8L51.2,256L0,256Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="25.6" y="230.4" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">14</text>
+      <path d="M51.2,204.8L102.4,204.8L102.4,256L51.2,256Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="76.8" y="230.4" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">2</text>
+      <path d="M102.4,204.8L153.6,204.8L153.6,256L102.4,256Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="128" y="230.4" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">16</text>
+      <path d="M153.6,204.8L204.8,204.8L204.8,256L153.6,256Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="179.2" y="230.4" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">1</text>
+      <path d="M204.8,204.8L256,204.8L256,256L204.8,256Z" fill="#ecebe6" stroke="#161715" stroke-width="1"/>
+      <text x="230.4" y="230.4" text-anchor="middle" dominant-baseline="central" fill="#161715" font-size="19.968">10</text>
+  </g>
+</svg>

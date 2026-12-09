@@ -1,10 +1,17 @@
 <script lang="ts">
+  import { alternateLocale, localeFromPath, localizedPath } from './lib/locale'
+  import { setLocale } from './lib/i18n-context'
+  import { translate, type MessageKey } from './lib/messages'
+  import { localizedPresetName } from './lib/localized-game'
+  const locale = localeFromPath(location.pathname)
+  setLocale(() => locale)
+  const t = (key: MessageKey, ...values: (string | number)[]) => translate(locale,key,...values)
   import { onMount } from 'svelte'
   import BoardDiagram from './lib/BoardDiagram.svelte'
   import { randomSeed } from './lib/board-layout'
   import { download } from './lib/images'
   import { builtins, readPresets, rulesKey, type Preset } from './lib/presets'
-  import { readSettings, recoverReadySettings } from './lib/share-settings'
+  import { batchUrl, readSettings, recoverReadySettings } from './lib/share-settings'
 
   let presets = $state<Preset[]>(builtins)
   let current = $state(0)
@@ -14,6 +21,10 @@
   let progress = $state(0)
   let message = $state('')
   let preset = $derived(presets[current])
+  $effect(() => {
+    const link = document.querySelector<HTMLAnchorElement>('.language-switch')
+    if (link && preset) link.href = localizedPath(batchUrl(preset),alternateLocale(locale))
+  })
   let validPages = $derived(Number.isInteger(pages) && pages >= 1 && pages <= 20)
   onMount(() => {
     try { presets = [...builtins,...readPresets()] } catch { /* Built-in presets remain available. */ }
@@ -32,26 +43,26 @@
       const { worksheetPdf } = await import('./lib/worksheet-files')
       const seeds = new Set<number>()
       while (seeds.size < pages*perPage) seeds.add(randomSeed())
-      download(await worksheetPdf(preset,[...seeds],perPage,page=>progress=page))
-      message = '已生成 '+pages+' 頁，共 '+seeds.size+' 張題目。'
-    } catch { message = 'PDF 生成失敗，請再試一次。' }
+      download(await worksheetPdf(preset,[...seeds],perPage,page=>progress=page,locale))
+      message = t('generatedPrefix')+pages+t('pagesWith')+seeds.size+t('boardsSuffix')
+    } catch { message = t('failedPdf') }
     finally { working = false }
   }
 </script>
 
 <fieldset class="batch-options" disabled={working}>
-  <label class="form-label">棋盤配置<select bind:value={current}>
-    {#each presets as p,index}<option value={index}>{p.name} · {p.count} 格</option>{/each}
+  <label class="form-label">{t('boardSetup')}<select bind:value={current}>
+    {#each presets as p,index}<option value={index}>{locale === 'en' ? localizedPresetName(p,locale) : p.name} · {p.count}{t('cells2')}</option>{/each}
   </select></label>
   <div class="field-pair">
-    <label>頁數<input type="number" min="1" max="20" step="1" bind:value={pages}></label>
-    <label>每頁版式<select bind:value={perPage}>
-      <option value={1}>A4 直式 · 一張</option><option value={2}>A4 橫式 · 兩張</option>
+    <label>{t('pages')}<input type="number" min="1" max="20" step="1" bind:value={pages}></label>
+    <label>{t('pageLayout')}<select bind:value={perPage}>
+      <option value={1}>{t('singlePerA4')}</option><option value={2}>{t('doublePerA4')}</option>
     </select></label>
   </div>
 </fieldset>
 <div class="sample-image worksheet-sample"><BoardDiagram {preset}/></div>
 <div class="actions">
-  <button class="primary start" disabled={!validPages || working} onclick={generate}>{working ? '生成中 '+progress+' / '+pages+' 頁' : '生成並下載 PDF'}</button>
+  <button class="primary start" disabled={!validPages || working} onclick={generate}>{working ? t('generating')+progress+' / '+pages+t('pageUnit') : t('makeAndDownloadPdf')}</button>
 </div>
 {#if message}<p class="note" role="status">{message}</p>{/if}

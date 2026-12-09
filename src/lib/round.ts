@@ -1,7 +1,7 @@
 import { layoutCodes, motionStyleFor, type Preset } from './preset-config'
 import { comparisonKey } from './preset-codec'
 import { storedPreset } from './presets'
-import { isLayoutVersion, type LayoutVersion } from './board-layout'
+import { isLayoutVersion, staggeredReversalVersion, type LayoutVersion } from './board-layout'
 export interface CompletedRound {
   id: string
   version: 1
@@ -61,6 +61,10 @@ export function previewOfRound(record: CompletedRound): RoundPreview {
 
 export function roundComparisonKey(game: Preset, layoutVersion?: LayoutVersion) {
   const key = comparisonKey(game)
+  if (layoutVersion !== undefined && layoutVersion >= staggeredReversalVersion && game.layout === layoutCodes.r
+    && game.motion && game.direction === 'reversing' && motionStyleFor(game) === 'rotate') {
+    return key+'&motionVersion=2'
+  }
   return layoutVersion && layoutVersion >= 6 && game.layout === layoutCodes.s && game.motion && motionStyleFor(game) === 'shift'
     ? key+'&motionVersion='+ (layoutVersion >= 7 ? 3 : 2) : key
 }

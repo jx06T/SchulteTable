@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="舒爾特方格幾秒算快？查看本站經典 5×5 的七級用時評價，了解計時、誤點、同分排名和百分位怎麼算。">
+    <meta name="description" content="舒爾特方格幾秒算快？比較 11,720 名線上玩家的 5×5 最佳用時、不同格數的參考資料，以及本站七級評價與排名。">
     <meta property="og:title" content="舒爾特方格幾秒算快？用時與排名指南">
-    <meta property="og:description" content="看懂經典 5×5 評級、誤點、名次與百分位，選擇適合比較的成績。">
+    <meta property="og:description" content="比較經典 5×5 的玩家用時分布、不同格數的難度，以及本站的評級與排名。">
     <meta property="og:type" content="article">
     <meta name="theme-color" content="#ecebe6">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -16,21 +16,60 @@
     <!-- content-layout -->
       <div class="section-heading"><h1>舒爾特方格幾秒算快？</h1></div>
       <article class="about-content">
-        <p>以本站經典 5×5 為例，20 秒內可達到「自帶雷達」或更高的遊戲評級。這個門檻只適用於表列設定。評級是本站的遊戲標準，人口常模與臨床評估需要各自經過驗證的測量工具。</p>
+        <p>完成經典 5×5 舒爾特方格，20 秒在本站可獲得「自帶雷達」的評級。另一個線上遊戲 FreeFocusGames 公布的玩家最佳用時中位數為 26.8 秒，低於 20 秒約快過該樣本的 79%。 <small class="about-sources"><a href="https://www.freefocusgames.com/blog/what-is-a-good-schulte-table-time">5×5 玩家統計</a></small></p>
         <section>
           <h2>經典 5×5 用時評級</h2>
-          <p>以下是從 1 找到 25 的預設評級。不同格數、棋盤、動態與速度會改變門檻，字母和倒序也各自有時間調整。自訂玩法可在開局前查看或調整評級。</p>
+          <p>以下是本網站從 1 找到 25 的七個成績分級。不同格數、動態速度、字母和倒序都可能改變門檻。自訂玩法可在開局前調整評級。</p>
           <!-- scoring-table -->
         </section>
         <section>
+          <h2>5×5 玩家實測用時</h2>
+          <p>FreeFocusGames 在 <time datetime="2026-11-27">2026 年 11 月 27 日</time>更新的統計納入 <strong>11,720 名玩家</strong>。每人取一次個人最佳，中位數是 <strong>26.8 秒</strong>，平均是 <strong>30.5 秒</strong>。</p>
+          <table class="ranking-table">
+            <caption>FreeFocusGames 的 5×5 個人最佳分布</caption>
+            <thead><tr><th scope="col">玩家位置</th><th scope="col">用時（秒）</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">前 1%</th><td>11.7</td></tr>
+              <tr><th scope="row">前 5%</th><td>15.2</td></tr>
+              <tr><th scope="row">前 10%</th><td>17.2</td></tr>
+              <tr><th scope="row">前 25%</th><td>21.0</td></tr>
+              <tr><th scope="row">中位數</th><td>26.8</td></tr>
+              <tr><th scope="row">前 75%</th><td>35.8</td></tr>
+              <tr><th scope="row">前 90%</th><td>47.8</td></tr>
+            </tbody>
+          </table>
+          <p>該站每次誤點加 2 秒，並排除低於 8 秒及超過 120 秒的成績。這是自願遊玩者的最佳用時分布。 <small class="about-sources"><a href="https://www.freefocusgames.com/blog/what-is-a-good-schulte-table-time">FreeFocusGames 統計方法</a></small></p>
+          <h3 class="mt-4">實驗研究的用時</h3>
+          <p>Khramova 等人於 2021 年發表的研究中，10 名 18 至 20 歲受試者使用平板與觸控筆，從 25 倒序找回 1。每人做五張 5×5 棋盤，成人組平均每張 <strong>37.7 秒</strong>，標準差 12.8 秒。 <small class="about-sources"><a href="https://doi.org/10.3390/s21186021">Sensors 研究原文</a></small></p>
+        </section>
+        <section>
+          <h2>格數增加，門檻怎麼調？</h2>
+          <p>本站以 25 格的各級門檻為基準。經典方格和蜂巢部分格數有固定門檻表，其餘未列入表中的格數採用下列冪次公式。</p>
+          <p class="border-s-2 border-ink bg-ink/5 px-3 py-2"><var>T</var>(<var>N</var>) = <var>T</var><sub>25</sub> × (<var>N</var> ÷ 25)<sup><!-- scoring-exponent --></sup></p>
+          <p><var>N</var> 是總格數，<var>T</var><sub>25</sub> 是某一評級的 25 格門檻，<var>T</var>(<var>N</var>) 是縮放後的門檻。指數大於 1，反映格子變多時，平均搜尋每格也可能更費時。這是遊戲的設計參數，實際門檻還會依動態、字母與倒序調整。</p>
+          <table class="ranking-table">
+            <caption>NoCooldowns 數字棋盤，2026 年 10 月</caption>
+            <thead><tr><th scope="col">棋盤</th><th scope="col">首次用時（秒）</th><th scope="col">最佳平均（秒）</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">3×3</th><td>4.5–5</td><td>3.24</td></tr>
+              <tr><th scope="row">4×4</th><td>8–10</td><td>8.43</td></tr>
+              <tr><th scope="row">5×5</th><td>22–28</td><td>20.83</td></tr>
+              <tr><th scope="row">6×6</th><td>50–60</td><td>44.63</td></tr>
+              <tr><th scope="row">7×7</th><td>110 以上</td><td>85.47</td></tr>
+            </tbody>
+          </table>
+          <p>NoCooldowns 從第一下點擊開始計時，並未在表中公開各格數的樣本數。以 5×5 為固定基準，用對數最小平方法擬合表中的個人最佳平均，所得指數約為 1.93。這個估計只涵蓋 3×3 至 7×7 的已公布數據，尤其小棋盤容易受計時起點影響。 <small class="about-sources"><a href="https://nocooldowns.com/games/schulte-table">NoCooldowns 公布的跨格數資料</a></small></p>
+          <p>用同樣方法比對 SchulteTable.pro 的 3×3 至 10×10 評級門檻，中階、進階、卓越的指數約為 1.08、1.14、1.18。SchulteTable.com 對 5×5 的「優秀」門檻則是低於 25 秒。<small class="about-sources"><a href="https://schultetable.pro/benchmarks/">SchulteTable.pro 門檻</a> · <a href="https://www.schultetable.com/schulte-table-faq">SchulteTable.com 評級</a></small></p>
+        </section>
+        <section>
           <h2>用時和誤點怎麼計</h2>
-          <p>倒數及記憶預覽結束，可以作答時才開始計時，到點對最後一格為止。點錯會記入次數，找對前維持原目標。倒數限時用相同的起點計算完成時間。</p>
+          <p>倒數及記憶預覽結束，可以作答時才開始計時，到點對最後一格為止。點錯會記入次數，找對前維持原目標，不額外加秒。倒數限時用相同的起點計算完成時間。</p>
           <p>比較自己的進步時，在<a href="/me">我的成績</a>找同設定的多局紀錄，並一起看誤點。更換觸控或滑鼠、棋盤布局或記憶模式，都可能改變成績。</p>
         </section>
         <section>
           <h2>名次和百分位有什麼差別？</h2>
           <p>官方榜各自計算，採用每位玩家的最佳用時。同分並列，榜單列出總筆數，最多顯示最快的十筆。第一位玩家會顯示第 1／1 名。有第二筆玩家成績後，才計算「快過同組」的比例。</p>
-          <p>例如同一榜有 11 人，你快過 7 位其他玩家，百分位就是 70%。同分者不算被超過。想比較另一種玩法，可以先看<a href="/guide/variants">棋盤變體指南</a>。</p>
+          <p>例如同一榜有 11 人，快過 7 位其他玩家，百分位就是 70%。同分者不算被超過。想比較另一種玩法，可以先看<a href="/guide/variants">棋盤變體指南</a>。</p>
         </section>
       </article>
       <div class="page-end-cta"><a class="primary start" href="/boards/classic">挑戰經典 5×5</a></div>

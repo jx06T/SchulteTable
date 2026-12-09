@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale } = useI18n()
   import { clock } from './round'
   import { timeToPassCutoff, topTenGapLabel, type Ranking } from './ranking'
   import { readRanking } from './ranking-client'
@@ -29,24 +32,24 @@
 </script>
 
 {#if !ranking}
-  <p class="note" role="status">{failed ? '暫時無法讀取排行榜。' : '正在讀取排行榜…'}</p>
+  <p class="note" role="status">{failed ? t('rankLoadFailed') : t('rankLoading')}</p>
 {:else if !ranking.count}
-  <p class="note">尚無排名成績。</p>
+  <p class="note">{t('noRankScores')}</p>
 {:else}
   {#if ranking.personal?.rank != null}
     <RankingSummaryCard percentile={ranking.personal.percentile}>
-      <div><span>你的名次</span><p>第 {ranking.personal.rank}／{ranking.count} 名</p></div>
+      <div><span>{t('yourRank')}</span><p>{t('positionPrefix')} {ranking.personal.rank}／{ranking.count} {t('positionSuffix')}</p></div>
     </RankingSummaryCard>
     {#if !ranking.personal.listed && cutoff != null}
       <p class="note">{topTenGapLabel(timeToPassCutoff(ranking.personal.elapsed,cutoff))}</p>
     {/if}
   {/if}
   <table class="ranking-table">
-    <caption>{ranking.count > 10 ? '前 10 名' : '排行榜'} · {ranking.count} 筆玩家最佳成績</caption>
-    <thead><tr><th scope="col">名次</th><th scope="col">玩家</th><th scope="col">最佳用時</th></tr></thead>
+    <caption>{ranking.count > 10 ? t('top10') : t('leaderboard')} · {ranking.count} {t('playerBestCount')}</caption>
+    <thead><tr><th scope="col">{t('rank')}</th><th scope="col">{t('player')}</th><th scope="col">{t('bestTime')}</th></tr></thead>
     <tbody>
       {#each ranking.leaders as entry}
-        <tr><td>{entry.rank}</td><td>{entry.name}</td><td>{clock(entry.elapsed)}</td></tr>
+        <tr><td>{entry.rank}</td><td>{localLabel(entry.name,locale())}</td><td>{clock(entry.elapsed)}</td></tr>
       {/each}
     </tbody>
   </table>

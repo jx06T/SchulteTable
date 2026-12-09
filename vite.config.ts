@@ -9,18 +9,21 @@ import { applyContentLayout } from './site/content-layout'
 import { storedShareId } from './src/lib/result-sharing'
 import { canonicalRedirects, contentPages, isContentPage, playPaths, productionOrigin } from './src/lib/site-routes'
 import { homeHtml } from './site/home-html'
+import { alternateLocale, localeFromPath, localizedPath, unlocalizedPath } from './src/lib/locale'
 
 const workspaceRoot = fileURLToPath(new URL('.',import.meta.url))
 const pagesRoot = resolve(workspaceRoot,'src/pages')
 const workerOrigin = 'http://127.0.0.1:8787'
 const apiProxy = { '/api':workerOrigin }
-const pages = {
+const primaryPages = {
   game:'index.html',
   ...Object.fromEntries(contentPages.map(path => [path.slice(1).replaceAll('/','-'),path.slice(1)+'/index.html'])),
   ...Object.fromEntries(Object.entries(boardPages).map(([code, page]) => [`board-${code}`, page.path.slice(1)+'/index.html']))
 }
+const pages = {...primaryPages,...Object.fromEntries(Object.entries(primaryPages).map(([key,file]) => ['en-'+key,'en/'+file]))}
 const pagePath = (file: string) => ('/' + file.replaceAll('\\','/')).replace(/\/index\.html$/,'') || '/'
 const privateEntry = 'me/index.html'
+const englishPrivateEntry = 'en/'+privateEntry
 const publicFiles = new Map(Object.values(pages).map(file => [pagePath(file), file]))
 
 function localPageRoutes(preview: boolean): Connect.NextHandleFunction {
@@ -39,9 +42,11 @@ function localPageRoutes(preview: boolean): Connect.NextHandleFunction {
       response.end()
       return
     }
+    const base = unlocalizedPath(path)
+    const privateFile = localeFromPath(path) === 'en' ? englishPrivateEntry : privateEntry
     const file = publicFiles.get(path)
-      ?? (path === '/me' || (/^\/share\//.test(path) && (storedShareId.test(path.slice(7)) || /^\/share\/[A-Za-z0-9-]{1,32}$/.test(path)))
-        ? privateEntry : playPaths.includes(path) ? (preview ? path.slice(1)+'/index.html' : privateEntry) : undefined)
+      ?? (base === '/me' || (/^\/share\//.test(base) && (storedShareId.test(base.slice(7)) || /^\/share\/[A-Za-z0-9-]{1,32}$/.test(base)))
+        ? privateFile : playPaths.includes(base) ? (preview ? path.slice(1)+'/index.html' : privateFile) : undefined)
     if (file) request.url = '/'+file+search
     next()
   }
@@ -56,19 +61,25 @@ function pageEntries(): Plugin {
       order: 'pre',
       handler(html, context) {
         const path = pagePath(relative(pagesRoot,context.filename))
-        if (path === '/') return html.replace('<!-- home-shell -->',homeHtml())
-        if (isContentPage(path)) return applyContentLayout(html,path)
-        return boardHtml(path) ?? html
+        const base = unlocalizedPath(path)
+        const locale = localeFromPath(path)
+        if (base === '/') return html.replace('<!-- home-shell -->',homeHtml(locale))
+        if (isContentPage(base)) return applyContentLayout(html,base,locale)
+        return boardHtml(base,locale) ?? html
       }
     },
     generateBundle: {
       order:'post',
       handler(_options, bundle) {
-        const shell = bundle[privateEntry]
-        if (!shell || shell.type !== 'asset') throw new Error('Missing private app entry')
-        for (const path of playPaths) {
-          const source = String(shell.source).replace('<title>我的成績','<title>遊玩')
-          this.emitFile({ type:'asset', fileName:path.slice(1)+'/index.html', source })
+        for (const [locale,entry,title,playTitle] of [
+          ['zh-Hant',privateEntry,'我的成績','遊玩'],['en',englishPrivateEntry,'My Scores','Play']
+        ] as const) {
+          const shell = bundle[entry]
+          if (!shell || shell.type !== 'asset') throw new Error('Missing private app entry: '+entry)
+          for (const path of playPaths) {
+            const source = String(shell.source).replace('<title>'+title,'<title>'+playTitle)
+            this.emitFile({ type:'asset', fileName:localizedPath(path,locale).slice(1)+'/index.html', source })
+          }
         }
         const rules = [...canonicalRedirects].map(([from,to]) => `${from} ${to} 301`).join('\n')
         this.emitFile({ type:'asset', fileName:'_redirects', source:rules+'\n' })
@@ -82,19 +93,21 @@ function siteMetadata(siteUrl: string | undefined): Plugin {
   if (site && !['https:', 'http:'].includes(site.protocol)) {
     throw new Error('VITE_SITE_URL must use HTTP or HTTPS')
   }
-  const imageAlt = 'Schulte Table 舒爾特方格與一張 5×5 數字棋盤'
   return {
     name: 'schulte-site-metadata',
     transformIndexHtml(_html, context) {
       const pathname = pagePath(relative(pagesRoot,context.filename))
       if (!publicFiles.has(pathname)) return
+      const locale = localeFromPath(pathname)
+      const alternate = alternateLocale(locale)
+      const imageAlt = locale === 'en' ? 'Schulte Table and a 5×5 number grid' : 'Schulte Table 舒爾特方格與一張 5×5 數字棋盤'
       const devUrl = context.server?.resolvedUrls?.local[0]
       const origin = site?.origin ?? (devUrl ? new URL(devUrl).origin : undefined)
       const image = origin ? new URL('/social-card.png',origin).href : '/social-card.png'
       const url = origin ? new URL(pathname,origin).href : undefined
       const tags: HtmlTagDescriptor[] = [
         { tag:'meta', attrs:{property:'og:site_name',content:'Schulte Table'} },
-        { tag:'meta', attrs:{property:'og:locale',content:'zh_TW'} },
+        { tag:'meta', attrs:{property:'og:locale',content:locale === 'en' ? 'en_US' : 'zh_TW'} },
         { tag:'meta', attrs:{property:'og:image',content:image} },
         { tag:'meta', attrs:{property:'og:image:type',content:'image/png'} },
         { tag:'meta', attrs:{property:'og:image:width',content:'1200'} },
@@ -105,7 +118,11 @@ function siteMetadata(siteUrl: string | undefined): Plugin {
         { tag:'meta', attrs:{name:'twitter:image:alt',content:imageAlt} }
       ]
       if (url) tags.push({ tag:'meta', attrs:{property:'og:url',content:url} })
-      if (site && url) tags.push({ tag:'link', attrs:{rel:'canonical',href:url} })
+      if (site && url) {
+        tags.push({ tag:'link', attrs:{rel:'canonical',href:url} })
+        tags.push({ tag:'link', attrs:{rel:'alternate',hreflang:locale,href:url} })
+        tags.push({ tag:'link', attrs:{rel:'alternate',hreflang:alternate,href:new URL(localizedPath(pathname,alternate),site).href} })
+      }
       return tags.map(tag => ({ ...tag, injectTo: 'head' }))
     },
     generateBundle() {
@@ -137,7 +154,7 @@ export default defineConfig(({ command, mode }) => ({
     outDir:resolve(workspaceRoot,'dist'),
     emptyOutDir:true,
     rollupOptions: {
-      input: Object.fromEntries(Object.entries({ ...pages, me:privateEntry, notFound:'404.html' }).map(([name, file]) => [name,resolve(pagesRoot,file)]))
+      input: Object.fromEntries(Object.entries({ ...pages, me:privateEntry, englishMe:englishPrivateEntry, notFound:'404.html', englishNotFound:'en/404.html' }).map(([name, file]) => [name,resolve(pagesRoot,file)]))
     }
   }
 }))

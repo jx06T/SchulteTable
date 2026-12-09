@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { localizedPresetName, localizedChallengeTitle } from './localized-game'
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale } = useI18n()
   import BoardDiagram from './BoardDiagram.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Icon from './Icon.svelte'
   import { customPresetName, range, rulesKey, type Preset } from './presets'
-  import { homeCategories, officialByPresetId, officialRankedPresets, presetDisplayName, type HomeCategory } from './official-challenges'
+  import { homeCategories, officialByPresetId, officialRankedPresets, type HomeCategory } from './official-challenges'
   import { motionSummary } from './preset-summary'
   import { homeGuide, homePoster } from './home-content'
 
@@ -59,47 +63,47 @@
   {@const official = category === 'custom' ? undefined : officialByPresetId.get(preset.id)}
   <div class="preset-row" class:official-preset-row={!!official}>
     <button class="preset" aria-pressed={current?.id === preset.id} onclick={() => onchoose(preset)}>
-      <span class="preset-badge">{official ? '官方' : '自訂'}</span>
+      <span class="preset-badge">{official ? t('official') : t('custom')}</span>
       <span class="glyph" aria-hidden="true">{#if preset.layout === '隨機散佈'}<Icon name="scatter"/>{:else}{icons[preset.layout]}{/if}</span>
       {#if official}
         <span class="preset-name-with-note">
-          <strong>{official.title}</strong>
-          <small>{official.feature ?? motionSummary(preset)}</small>
+          <strong>{localizedChallengeTitle(official,locale())}</strong>
+          <small>{official.feature ? localLabel(official.feature,locale()) : motionSummary(preset,undefined,locale())}</small>
         </span>
       {:else}
         <strong class="custom-preset-name">{preset.name}</strong>
       {/if}
-      <span class="quantity">{preset.count} 格</span>
+      <span class="quantity">{preset.count}{t('cells2')}</span>
     </button>
     {#if !official}
-      <button class="text-button preset-meta" aria-label={'移除預設「' + preset.name + '」'} onclick={() => pendingRemoval = preset}>移除</button>
+      <button class="text-button preset-meta" aria-label={t('removeNamed') + preset.name + (locale() === 'en' ? '”' : '」')} onclick={() => pendingRemoval = preset}>{t('remove')}</button>
     {/if}
   </div>
 {/snippet}
 
-{@html homePoster}
+{@html homePoster(locale())}
 <div class="selection">
   <section class="preset-panel">
-    <div class="section-heading"><h2>選擇棋盤</h2><button class="text-button" onclick={onedit}>＋ 自訂設定</button></div>
-    <div class="home-categories" role="radiogroup" aria-label="棋盤分類">
+    <div class="section-heading"><h2>{t('selectBoard')}</h2><button class="text-button" onclick={onedit}>{t('customSettings')}</button></div>
+    <div class="home-categories" role="radiogroup" aria-label="{t('boardCategories')}">
       {#each categories as option (option)}
         <label>
           <input class="sr-only" type="radio" name="home-category" value={option} checked={category === option} onchange={() => oncategory(option)}>
-          <span>{homeCategories[option]}</span>
+          <span>{localLabel(homeCategories[option],locale())}</span>
         </label>
       {/each}
     </div>
     {#key category}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard focus lets players scroll a long preset list directly.) -->
-      <div class="home-options" role="region" aria-label="棋盤列表" tabindex={homeOptions.length > 6 ? 0 : undefined} bind:this={optionList}>
+      <div class="home-options" role="region" aria-label="{t('boardList')}" tabindex={homeOptions.length > 6 ? 0 : undefined} bind:this={optionList}>
         {#each homeOptions as preset (preset.id)}
           {@render presetRow(preset)}
         {:else}
-          <p class="note home-options-empty">還沒有自訂預設。可從「自訂設定」建立一個棋盤。</p>
+          <p class="note home-options-empty">{t('noPresets')}</p>
         {/each}
       </div>
     {/key}
-    <div class="home-shortcuts" role="group" aria-label="快速選局">
+    <div class="home-shortcuts" role="group" aria-label="{t('quickStart')}">
       {#if lastConfig}
         {@const previous = lastConfig}
         {@const previousKey = rulesKey(previous)}
@@ -108,22 +112,22 @@
           <button class="preset" aria-pressed={current?.id === previous.id} onclick={() => onchoose(previous)}>
             <span class="glyph" aria-hidden="true"><Icon name="history"/></span>
             <span class="preset-name-with-note">
-              <strong>上一輪配置</strong>
-              <small>{presetDisplayName(previous)}</small>
+              <strong>{t('lastSetup')}</strong>
+              <small>{localizedPresetName(previous,locale())}</small>
             </span>
-            <span class="quantity">{previous.count} 格</span>
+            <span class="quantity">{previous.count}{t('cells2')}</span>
           </button>
           {#if !alreadySaved}
-            <button class="text-button preset-meta" aria-label="加入預設" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>加入</button>
+            <button class="text-button preset-meta" aria-label="{t('addPreset')}" aria-haspopup="dialog" onclick={() => openPresetName(previous)}>{t('add')}</button>
           {/if}
         </div>
         <dialog class="confirm-dialog preset-name-dialog" bind:this={presetNameDialog} aria-labelledby="preset-name-title">
-          <h2 id="preset-name-title">加入預設</h2>
+          <h2 id="preset-name-title">{t('addPreset')}</h2>
           <form onsubmit={event => savePreviousPreset(event, previous)}>
-            <label class="form-label">預設名稱<input type="text" maxlength="32" required bind:value={presetName} placeholder="為這組設定命名"></label>
+            <label class="form-label">{t('presetName')}<input type="text" maxlength="32" required bind:value={presetName} placeholder="{t('nameThisSetup')}"></label>
             <div class="actions">
-              <button class="secondary" type="button" onclick={() => presetNameDialog?.close()}>取消</button>
-              <button class="primary" type="submit" disabled={!presetName.trim()}>儲存預設</button>
+              <button class="secondary" type="button" onclick={() => presetNameDialog?.close()}>{t('cancel')}</button>
+              <button class="primary" type="submit" disabled={!presetName.trim()}>{t('savePreset')}</button>
             </div>
           </form>
         </dialog>
@@ -131,25 +135,25 @@
       <div class="preset-row random-row">
         <button class="preset" aria-pressed={randomized} onclick={onrandom}>
           <span class="glyph" aria-hidden="true"><Icon name="shuffle"/></span>
-          <strong>隨機模式</strong><span class="quantity">{randomized ? '重抽' : '抽選'}</span>
+          <strong>{t('randomMode')}</strong><span class="quantity">{randomized ? t('redraw') : t('draw')}</span>
         </button>
       </div>
     </div>
   </section>
   <section class="preview-panel">
-    <div class="preview-heading"><h2>棋盤預覽</h2><span>{randomized ? '隨機模式' : current && presetDisplayName(current)}</span></div>
+    <div class="preview-heading"><h2>{t('boardPreview')}</h2><span>{randomized ? t('randomMode') : current && localizedPresetName(current,locale())}</span></div>
     {#if randomized}
-      <div class="sample-image random-preview" role="img" aria-label="隨機棋盤尚未揭曉"><span aria-hidden="true">?</span></div>
+      <div class="sample-image random-preview" role="img" aria-label="{t('randomHidden')}"><span aria-hidden="true">?</span></div>
     {:else if current}
       <div class="sample-image home-sample"><BoardDiagram preset={current}/></div>
-      <p class="summary" aria-live="polite">{current.count} 格　·　{range(current).join(' → ')}　·　{current.motion ? '動態' : '靜止'}{current.countdown ? '　·　限時 ' + current.limit + ' 秒' : ''}{current.memory ? '　·　記憶 ' + current.seconds + ' 秒' : ''}</p>
+      <p class="summary" aria-live="polite">{current.count}{t('cells2')}　·　{range(current).join(' → ')}　·　{current.motion ? t('motion') : t('static')}{current.countdown ? t('gameTimedWith') + current.limit + t('seconds2') : ''}{current.memory ? t('gameMemoryWith') + current.seconds + t('seconds2') : ''}</p>
     {:else}
-      <div class="sample-image"><p class="note">選擇棋盤後即可預覽。</p></div>
+      <div class="sample-image"><p class="note">{t('pickToPreview')}</p></div>
     {/if}
-    {#if current}<button class="primary start" onclick={() => current && onconfirm(current)}>確認棋盤 <Icon name="arrow"/></button>{/if}
+    {#if current}<button class="primary start" onclick={() => current && onconfirm(current)}>{t('confirmBoard')} <Icon name="arrow"/></button>{/if}
   </section>
 </div>
-{@html homeGuide}
+{@html homeGuide(locale())}
 {#if pendingRemoval}
-  <ConfirmDialog title="移除自訂預設？" confirmText="移除預設" onconfirm={confirmRemoval} oncancel={() => pendingRemoval = null}>將從這台裝置移除「{pendingRemoval.name}」。</ConfirmDialog>
+  <ConfirmDialog title={t('removeCustomPreset')} confirmText={t('removePreset')} onconfirm={confirmRemoval} oncancel={() => pendingRemoval = null}>{t('removedFromDevice')}{pendingRemoval.name}{locale() === 'en' ? '”.' : '」。'}</ConfirmDialog>
 {/if}

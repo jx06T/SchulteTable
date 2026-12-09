@@ -5,42 +5,45 @@ import { motionSummary } from '../src/lib/preset-summary'
 import { boardPath } from '../src/lib/share-settings'
 import { boardPreview } from './board-preview'
 import { siteFooter, siteHeader } from './content-layout'
+import { localizedPath, type Locale } from '../src/lib/locale'
+import { localLabel, translate } from '../src/lib/messages'
+import { localizedChallengeTitle, localizedPresetName } from '../src/lib/localized-game'
 
 const glyphs: Record<Layout,string> = {
   經典方格:'▦', 同心圓環:'◎', 蜂巢:'⬡', 不規則多邊形:'⬠', 隨機散佈:'◌'
 }
 
-export function homeHtml() {
+export function homeHtml(locale: Locale) {
   const rows = homePresets('easy').map(preset => {
     const entry = officialByPresetId.get(preset.id)!
     return `
       <div class="preset-row">
-        <a class="preset" href="${boardPath(preset).replaceAll('&','&amp;')}">
-          <span class="preset-badge">官方</span>
+        <a class="preset" href="${localizedPath(boardPath(preset),locale).replaceAll('&','&amp;')}">
+          <span class="preset-badge">${translate(locale,'official')}</span>
           <span class="glyph" aria-hidden="true">${glyphs[preset.layout]}</span>
-          <span class="preset-name-with-note"><strong>${entry.title}</strong><small>${entry.feature ?? motionSummary(preset)}</small></span>
-          <span class="quantity">${preset.count} 格</span>
+          <span class="preset-name-with-note"><strong>${localizedChallengeTitle(entry,locale)}</strong><small>${entry.feature ? localLabel(entry.feature,locale) : motionSummary(preset,undefined,locale)}</small></span>
+          <span class="quantity">${preset.count}${translate(locale,'cells2')}</span>
         </a>
       </div>`
   }).join('')
   return `<div class="shell">
-    ${siteHeader({active:'home'})}
+    ${siteHeader({active:'home',locale})}
     <main>
-      ${homePoster}
+      ${homePoster(locale)}
       <div class="selection">
         <section class="preset-panel">
-          <div class="section-heading"><h2>選擇棋盤</h2></div>
+          <div class="section-heading"><h2>${translate(locale,'selectBoard')}</h2></div>
           <div class="home-options">${rows}</div>
         </section>
         <section class="preview-panel">
-          <div class="preview-heading"><h2>棋盤預覽</h2><span>經典方格初階</span></div>
-          <div class="sample-image home-sample">${boardPreview(officialPresets.g)}</div>
-          <p class="summary">25 格　·　1 → 25　·　靜止</p>
-          <a class="primary start" href="/boards/classic">確認棋盤</a>
+          <div class="preview-heading"><h2>${translate(locale,'boardPreview')}</h2><span>${localizedPresetName(officialPresets.g,locale)}</span></div>
+          <div class="sample-image home-sample">${boardPreview(officialPresets.g,locale)}</div>
+          <p class="summary">25${translate(locale,'cells2')}　·　1 → 25　·　${translate(locale,'static')}</p>
+          <a class="primary start" href="${localizedPath('/boards/classic',locale)}">${translate(locale,'confirmBoard')}</a>
         </section>
       </div>
-      ${homeGuide}
+      ${homeGuide(locale)}
     </main>
-    ${siteFooter()}
+    ${siteFooter(undefined,locale)}
   </div>`
 }

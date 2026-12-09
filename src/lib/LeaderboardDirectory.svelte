@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { localizedChallengeTitle } from './localized-game'
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale, localPath } = useI18n()
   import { challengesFor, difficultyNames } from './official-challenges'
   import { layouts } from './preset-config'
   import { sizeLabel } from './preset-summary'
@@ -25,22 +29,22 @@
   })
 </script>
 
-<p class="note">各玩法獨立排名，每位玩家以自己的最佳用時上榜。</p>
-{#if failed}<p class="note" role="status">暫時無法更新最佳用時。</p>{/if}
+<p class="note">{t('separateRankings')}</p>
+{#if failed}<p class="note" role="status">{t('unableToLoadBests')}</p>{/if}
 <div class="records-list">
   {#each layouts as layout (layout)}
     <section class="records-block">
-      <h2>{layout}</h2>
+      <h2>{localLabel(layout,locale())}</h2>
       <div class="record-entries">
         {#each challengesFor(layout) as board (board.key)}
           {@const elapsed = bests?.[board.key]}
-          <a class="leaderboard-entry" href={'/me?board='+board.key} onclick={onfollow}>
-            <strong>{board.title}</strong>
+          <a class="leaderboard-entry" href={localPath('/me?board='+board.key)} onclick={onfollow}>
+            <strong>{localizedChallengeTitle(board,locale())}</strong>
             <span class="leaderboard-time">
-              <small>最佳紀錄</small>
-              <span>{elapsed != null ? clock(elapsed) : bests ? '尚無' : '—'}</span>
+              <small>{locale() === 'en' ? t('bestTime') : t('bestRecord')}</small>
+              <span>{elapsed != null ? clock(elapsed) : bests ? t('noBestYet') : '—'}</span>
             </span>
-            <small class="leaderboard-setup">{difficultyNames[board.difficulty]} · {sizeLabel(board.preset)}</small>
+            <small class="leaderboard-setup">{localLabel(difficultyNames[board.difficulty],locale())} · {sizeLabel(board.preset,locale())}</small>
           </a>
         {/each}
       </div>

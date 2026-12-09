@@ -3,17 +3,22 @@ import { printCanvas, canvasPng } from './print-canvas'
 import { range, symbol, type Preset } from './presets'
 import { ratingRows, ratingsFor } from './ratings'
 import { gameUrl } from './share-settings'
+import { localLabel, translate, type MessageKey } from './messages'
+import { localizedPresetName } from './localized-game'
+import type { Locale } from './locale'
 
-async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:number):number}, seed: number) {
+async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:number):number}, seed: number, locale: Locale) {
+  const t = (key: MessageKey) => translate(locale,key)
+  const english = locale === 'en'
   const {canvas,ctx,text,line,brand,ink,paper,active,muted} = printCanvas(620,877,2)
   brand(30,51,25)
-  text('棋盤練習單',590,51,14,{align:'right'})
+  text(english ? 'Practice worksheet' : '棋盤練習單',590,51,14,{align:'right'})
   line(30,74,590,2)
   ctx.fillStyle = active
   const banner = new Path2D('M30 102h26V88h278v12h50v52h-30v12H50v-11H30Z')
   ctx.fill(banner)
-  text('舒爾特方格',45,119,42,{weight:900})
-  text(preset.name+' · '+preset.count+' 格',47,149,14,{max:516})
+  text(english ? 'Schulte Table' : '舒爾特方格',45,119,42,{weight:900,max:318})
+  text((english ? localizedPresetName(preset,locale) : preset.name)+' · '+preset.count+t('cells2'),47,149,14,{max:516})
 
   ctx.save()
   const boardWidth = 425
@@ -31,13 +36,14 @@ async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:
   ctx.restore()
   ctx.translate(0,8)
   line(30,642,590,2)
-  text('紙上挑戰',30,660,17,{weight:850})
-  text('評分等級',320,660,17,{weight:850})
-  text('用時 t（秒）',590,660,11,{color:muted,align:'right'})
+  text(t('paperChallenge'),30,660,17,{weight:850})
+  text(t('ratingLevels'),320,660,17,{weight:850})
+  text(t('timeInSeconds'),590,660,11,{color:muted,align:'right'})
   line(30,674,300); line(320,674,590)
   const configs = [
-    ['版型',preset.layout+(preset.outline === 'circle' ? '（圓形）' : '')], ['順序',range(preset).join(' → ')],
-    ['計時',preset.countdown ? '限時 ' + preset.limit + ' 秒' : '正向計時']
+    [t('layoutLabel'),localLabel(preset.layout,locale)+(preset.outline === 'circle' ? (english ? ' (circular)' : '（圓形）') : '')],
+    [t('sequence'),range(preset).join(' → ')],
+    [t('timerLabel'),preset.countdown ? t('gameTimedWithSpace')+preset.limit+t('seconds2') : t('countUp')]
   ]
   const row = (pairs: string[][], left: number, right: number) => pairs.forEach(([key,value],index) => {
     const y = 686+index*21
@@ -46,7 +52,7 @@ async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:
     line(left,y+10,right)
   })
   row(configs,30,300)
-  row(ratingRows(ratingsFor(preset)).map(item=>[item.title,item.time]),320,590)
+  row(ratingRows(ratingsFor(preset)).map(item=>[localLabel(item.title,locale),item.time]),320,590)
 
   const qrSlot = 124
   const moduleSize = Math.floor(2*qrSlot/(qr.size+8))/2
@@ -57,34 +63,34 @@ async function worksheet(preset: Preset, qr: {size:number;get(row:number,column:
   for (let r=0; r<qr.size; r++) for (let c=0; c<qr.size; c++) {
     if (qr.get(r,c)) ctx.fillRect(left+(c+4)*moduleSize,top+(r+4)*moduleSize,moduleSize,moduleSize)
   }
-  text('線上挑戰',166,790,17,{weight:900})
-  text('掃碼開啟相同玩法',166,814,12,{color:muted})
-  return canvasPng(canvas,'Schulte-棋盤練習單.png')
+  text(t('onlineChallenge'),166,790,17,{weight:900})
+  text(t('scanSame'),166,814,12,{color:muted,max:134})
+  return canvasPng(canvas,english ? 'Schulte-Worksheet.png' : 'Schulte-棋盤練習單.png')
 }
 
-async function qrFor(preset: Preset) {
+async function qrFor(preset: Preset, locale: Locale) {
   const { create } = await import('qrcode')
-  return create(gameUrl(preset,location.origin),{errorCorrectionLevel:'M'}).modules
+  return create(gameUrl(preset,location.origin,locale),{errorCorrectionLevel:'M'}).modules
 }
 
-export async function worksheetImage(preset: Preset, seed: number) {
-  return worksheet(preset,await qrFor(preset),seed)
+export async function worksheetImage(preset: Preset, seed: number, locale: Locale = 'zh-Hant') {
+  return worksheet(preset,await qrFor(preset,locale),seed,locale)
 }
 
-export async function worksheetPdf(preset: Preset, seeds: number[], perPage: 1 | 2, onPage?: (page: number)=>void) {
-  const [{PDFDocument,PageSizes},qr] = await Promise.all([import('pdf-lib'),qrFor(preset)])
+export async function worksheetPdf(preset: Preset, seeds: number[], perPage: 1 | 2, onPage?: (page: number)=>void, locale: Locale = 'zh-Hant') {
+  const [{PDFDocument,PageSizes},qr] = await Promise.all([import('pdf-lib'),qrFor(preset,locale)])
   const pdf = await PDFDocument.create()
-  pdf.setTitle('Schulte Table · 棋盤練習單')
+  pdf.setTitle(locale === 'en' ? 'Schulte Table · Practice Worksheets' : 'Schulte Table · 棋盤練習單')
   const [short,long] = PageSizes.A4
   for (let index=0; index<seeds.length; index+=perPage) {
     const page = pdf.addPage(perPage === 1 ? [short,long] : [long,short])
     const slot = page.getWidth()/perPage
     for (let column=0; column<perPage && index+column<seeds.length; column++) {
-      const file = await worksheet(preset,qr,seeds[index+column])
+      const file = await worksheet(preset,qr,seeds[index+column],locale)
       const png = await pdf.embedPng(await file.arrayBuffer())
       page.drawImage(png,{x:column*slot,y:0,width:slot,height:page.getHeight()})
     }
     onPage?.(Math.floor(index/perPage)+1)
   }
-  return new File([new Uint8Array(await pdf.save())],'Schulte-棋盤練習單.pdf',{type:'application/pdf'})
+  return new File([new Uint8Array(await pdf.save())],locale === 'en' ? 'Schulte-Worksheets.pdf' : 'Schulte-棋盤練習單.pdf',{type:'application/pdf'})
 }

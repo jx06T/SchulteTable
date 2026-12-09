@@ -1,13 +1,15 @@
 import { defaultDirection, defaultSpeed, motionStyleFor, type Preset } from './preset-config'
 import { freeScatterShift, scatterShift } from './scatter-shift'
+import { staggeredReversals } from './ring-reversals'
 
 export const boardSize = 256
 const middle = boardSize / 2
 type Point = [number, number]
 export type Cell = { path: string; center: Point; fontSize: number; ring?: number; travel?: number; radius?: number; rotationScale?: number; spacingCenter?: Point; positionAt?: (elapsed: number) => Point; reversalAt?: (seconds: number) => number }
 type BoardSettings = Pick<Preset, 'layout' | 'count' | 'outline' | 'motionStyle' | 'speed' | 'direction'> & Partial<Pick<Preset, 'motion'>>
-export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7
-export const currentLayoutVersion: LayoutVersion = 7
+export type LayoutVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export const staggeredReversalVersion = 8
+export const currentLayoutVersion: LayoutVersion = staggeredReversalVersion
 export function isLayoutVersion(value: unknown): value is LayoutVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= currentLayoutVersion
 }
@@ -65,7 +67,7 @@ function reversalSchedule(seed: number) {
     return position
   }
 }
-function ringCells(count: number, reversalAt?: Cell['reversalAt']): Cell[] {
+function ringCells(count: number, reversals?: readonly Cell['reversalAt'][]): Cell[] {
   const rings = ringSizes[count], step = 118 / (rings.length + .6)
   let inner = step * .6
   const cells: Cell[] = [{ center: [middle,middle], path: circle([middle,middle],inner), fontSize: step*.54 }]
@@ -76,7 +78,7 @@ function ringCells(count: number, reversalAt?: Cell['reversalAt']): Cell[] {
       const a = index * 2*Math.PI/amount - Math.PI/2, b = a + 2*Math.PI/amount
       cells.push({
         path: `M${polar(a,inner)}L${polar(a,outer)}A${outer},${outer} 0 0 1 ${polar(b,outer)}L${polar(b,inner)}A${inner},${inner} 0 0 0 ${polar(a,inner)}Z`,
-        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring, reversalAt
+        center: polar((a+b)/2,(inner+outer)/2), fontSize: step*.48, ring, reversalAt:reversals?.[ring]
       })
     }
     inner = outer
@@ -232,7 +234,13 @@ function scatterCells(count: number, seed: number, version: LayoutVersion): Cell
 
 export function boardCells({ layout, count, outline, motion, motionStyle, speed, direction }: BoardSettings, seed: number, version: LayoutVersion = currentLayoutVersion): Cell[] {
   if (layout === '經典方格') return squareCells(count,version)
-  if (layout === '同心圓環') return ringCells(count,version >= 4 && direction === 'reversing' ? reversalSchedule(seed) : undefined)
+  if (layout === '同心圓環') {
+    const rings = ringSizes[count].length
+    const reversals = direction !== 'reversing' || version < 4 ? undefined
+      : version >= staggeredReversalVersion ? staggeredReversals(rings,randomFrom(seed))
+      : Array<Cell['reversalAt']>(rings).fill(reversalSchedule(seed))
+    return ringCells(count,reversals)
+  }
   if (layout === '蜂巢') return honeycombCells(count,version)
   if (layout === '隨機散佈') {
     if (motion && motionStyle === 'shift') {

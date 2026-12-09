@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from './i18n-context'
+  const { t } = useI18n()
   import type { Snippet } from 'svelte'
 
   let { children, percentile }: { children: Snippet; percentile: number | null } = $props()
@@ -8,7 +10,7 @@
   {@render children()}
   {#if percentile != null}
     <div class="ms-auto flex items-baseline gap-2 whitespace-nowrap">
-      <span class="text-sm">快過同組</span>
+      <span class="text-sm">{t('aheadOfGroup')}</span>
       <strong class="font-[family-name:Consolas,monospace] text-[clamp(24px,5vw,40px)] leading-none font-extrabold">{percentile}%</strong>
     </div>
   {/if}

@@ -3,6 +3,9 @@ import { defaultDirection, defaultSpeed, defaultWaveDirection, motionStyleFor, v
 import type { RoundBoard, RoundPreview } from './round'
 import { isLayoutVersion } from './board-layout'
 import { ratingFor, ratingsFor, suggestedRatingsV1, validRatings } from './ratings'
+import { presetDisplayName } from './official-challenges'
+import { localizedPresetName } from './localized-game'
+import { localizedPath, type Locale } from './locale'
 
 export type SharedResult = {
   game: Preset; status: 'c' | 'a' | 't'; tenths: number; found: number; nickname?: string
@@ -19,7 +22,9 @@ export function sharedResultFromRound(result: RoundPreview): SharedResult | null
   const tenths = Math.floor(result.elapsed/100)
   if (!status || !Number.isSafeInteger(tenths) || tenths < 0) return null
   const found = status === 'c' ? result.game.count : result.found ?? 0
-  return { game:result.game, status, tenths, found, elapsed:result.elapsed, errors:result.errors ?? 0, board:result.record ?? result.board }
+  const board = result.record ?? result.board
+  const game = {...result.game,name:presetDisplayName(result.game,board?.layoutVersion)}
+  return { game, status, tenths, found, elapsed:result.elapsed, errors:result.errors ?? 0, board }
 }
 
 type FrozenPreset = Omit<Preset,'id'>
@@ -104,9 +109,9 @@ export function parseSharePayload(payload: string) {
   try { return readSharePayload(JSON.parse(payload)) } catch { return null }
 }
 
-export function sharedResultUrl(result: SharedResult, origin: string) {
+export function sharedResultUrl(result: SharedResult, origin: string, locale: Locale = 'zh-Hant') {
   const progress = result.status === 'c' ? '' : '-'+result.found.toString(36)
-  const url = new URL(`/share/${result.status}${result.tenths.toString(36)}${progress}`,origin)
+  const url = new URL(localizedPath(`/share/${result.status}${result.tenths.toString(36)}${progress}`,locale),origin)
   url.search = encodePreset(result.game).toString()
   if (result.nickname) url.searchParams.set('by',publicNickname(result.nickname))
   return url.href
@@ -137,12 +142,23 @@ export function readSharedResult(url: URL): { result: SharedResult } | { setting
   return null
 }
 
-export function sharedResultTitle(result: SharedResult) {
+export function sharedResultTitle(result: SharedResult, locale: Locale = 'zh-Hant') {
+  if (locale === 'en') {
+    const time = result.status === 'c' ? `${(result.tenths/10).toFixed(1)} s` : `${result.found}/${result.game.count} found`
+    return [result.nickname,localizedPresetName(result.game,locale,result.board?.layoutVersion),time,'Schulte Table'].filter(Boolean).join(' · ')
+  }
   const score = result.status === 'c' ? `${(result.tenths/10).toFixed(1)} 秒` : `找到 ${result.found}／${result.game.count} 格`
   return [result.nickname,result.game.name,score,'Schulte Table'].filter(Boolean).join(' · ')
 }
 
-export function sharedResultText(result: SharedResult) {
+export function sharedResultText(result: SharedResult, locale: Locale = 'zh-Hant') {
+  if (locale === 'en') {
+    const board = localizedPresetName(result.game,locale,result.board?.layoutVersion)
+    const player = result.nickname || 'I'
+    const seconds = (result.tenths/10).toFixed(1)
+    if (result.status === 'c') return `${player} finished ${board} on Schulte Table in ${seconds} seconds!`
+    return `${player} found ${result.found} of ${result.game.count} cells on ${board} in ${seconds} seconds.`
+  }
   const challenge = `Schulte Table 的「${result.game.name}」挑戰`
   const seconds = (result.tenths/10).toFixed(1)
   const player = result.nickname || '我'

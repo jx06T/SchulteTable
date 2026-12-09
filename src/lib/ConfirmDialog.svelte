@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from './i18n-context'
+  const { t } = useI18n()
   import { onMount } from 'svelte'
   let { title, confirmText, onconfirm, oncancel, children }: {
     title: string; confirmText: string; onconfirm: () => void; oncancel: () => void;
@@ -24,7 +26,7 @@
   <h2>{title}</h2>
   <p>{@render children()}</p>
   <div class="actions">
-    <button class="secondary" onclick={cancel}>取消</button>
+    <button class="secondary" onclick={cancel}>{t('cancel')}</button>
     <button class="primary" onclick={accept}>{confirmText}</button>
   </div>
 </dialog>

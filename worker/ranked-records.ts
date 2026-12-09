@@ -1,4 +1,4 @@
-import { rankedBoards, rankedChallenge, topTenAchievementMinimum } from '../src/lib/official-challenges'
+import { rankedBoardForKey, rankedBoards, rankedChallenge, topTenAchievementMinimum } from '../src/lib/official-challenges'
 import { currentLayoutVersion, randomSeed, shuffledValues } from '../src/lib/board-layout'
 import { decodePreset } from '../src/lib/preset-codec'
 import { publicNickname } from '../src/lib/result-sharing'
@@ -56,7 +56,7 @@ async function openRound(request: Request, url: URL, db: D1Database, body: Recor
     db.prepare('SELECT * FROM ranked_rounds WHERE player_id = ? AND request_key = ?').bind(playerId,requestKey)
   )
   const row = (await db.batch<Round>(ops)).at(-1)?.results[0]
-  if (!row || row.board_key !== board.key || row.time_limit_ms !== limit || row.status !== 'open') {
+  if (!row || row.board_key !== rankedChallenge(preset,row.layout_version)?.key || row.time_limit_ms !== limit || row.status !== 'open') {
     return privateJson({error:'round_conflict'},409,cookie)
   }
   if (row.expires_at <= now) return privateJson({error:'expired'},410,cookie)
@@ -65,7 +65,7 @@ async function openRound(request: Request, url: URL, db: D1Database, body: Recor
 }
 
 function validatePicks(round: Round, body: Record<string,unknown>, now: number) {
-  const board = rankedBoards.get(round.board_key)
+  const board = rankedBoardForKey(round.board_key)
   const { elapsed, picks } = body
   if (!board || typeof elapsed !== 'number' || !Number.isSafeInteger(elapsed)
     || elapsed < 0 || elapsed > maxRankedDuration
@@ -147,7 +147,7 @@ function personal(row: PersonalRow): PersonalStanding {
 }
 
 async function readRanking(db: D1Database, player: Player | null, key: string) {
-  if (!rankedBoards.has(key)) return privateJson({error:'unknown_board'},404)
+  if (!rankedBoardForKey(key)) return privateJson({error:'unknown_board'},404)
   const [sample,own,leaders] = await db.batch<{count:number} | PersonalRow | LeaderRow>([
     db.prepare('SELECT COUNT(*) AS count FROM player_bests WHERE board_key = ?').bind(key),
     db.prepare(personalQuery+' AND best.board_key = ?').bind(player?.id ?? '',key),
@@ -169,7 +169,7 @@ async function readRanking(db: D1Database, player: Player | null, key: string) {
 }
 
 async function readLeaderboardBests(db: D1Database, key: string | null) {
-  if (key !== null && !rankedBoards.has(key)) return privateJson({error:'unknown_board'},404)
+  if (key !== null && !rankedBoardForKey(key)) return privateJson({error:'unknown_board'},404)
   const keys = key === null ? [...rankedBoards.keys()] : [key]
   const placeholders = keys.map(() => '(?)').join(',')
   const { results } = await db.prepare(`WITH boards(board_key) AS (VALUES ${placeholders})
@@ -200,7 +200,7 @@ export async function rankedRecordsApi(request: Request, url: URL, env: Env) {
     const player = await readPlayer(request,url,env.DB)
     const round = player && await env.DB.prepare('SELECT status,expires_at,board_key FROM ranked_rounds WHERE id = ? AND player_id = ?')
       .bind(receipt,player.id).first<Pick<Round,'status'|'expires_at'|'board_key'>>()
-    if (!round || !rankedBoards.has(round.board_key)) return privateJson({error:'unknown_round'},404)
+    if (!round || !rankedBoardForKey(round.board_key)) return privateJson({error:'unknown_round'},404)
     return privateJson({status:round.status === 'revoked' ? 'rejected'
       : round.status === 'open' ? (round.expires_at <= Date.now() ? 'expired' : 'pending') : round.status})
   }

@@ -58,9 +58,11 @@ const honeycombLimits: Record<number, number[]> = {
   7: [2,3,4,4.5,7,11], 19: [7,10,14,17,28,41], 37: [17,25,34,42,68,102], 61: [33,50,67,83,133,200]
 }
 
+export const ratingGridExponent = 1.35
+
 export function suggestedRatingsV1(preset: Preset): RatingScale {
   const table = preset.layout === '經典方格' ? gridLimits : preset.layout === '蜂巢' ? honeycombLimits : undefined
-  const limits = table?.[preset.count] ?? defaultRatings.tiers.map(tier => tier.seconds * (preset.count/25)**1.35)
+  const limits = table?.[preset.count] ?? defaultRatings.tiers.map(tier => tier.seconds * (preset.count/25)**ratingGridExponent)
   const speed = preset.speed ?? defaultSpeed
   const motionFactor = preset.motion ? 1 + (preset.layout === '隨機散佈' ? .4 : .3)*(speed || .5)/defaultSpeed : 1
   const factor = motionFactor * (preset.reverse ? 1.1 : 1) * (preset.letters ? 1.2 : 1)

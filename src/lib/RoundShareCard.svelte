@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { localLabel } from './messages'
+  import { useI18n } from './i18n-context'
+  const { t, locale } = useI18n()
   import { clock, previewOfRound, type CompletedRound } from './round'
   import { ratingFor } from './ratings'
   import { imageDataUrl, download } from './images'
@@ -21,7 +24,7 @@
     let active = true
     async function prepare() {
       try {
-        const file = await resultImage(snapshot,ratingFor(snapshot.elapsed,snapshot.game.ratings),signature)
+        const file = await resultImage(snapshot,localLabel(ratingFor(snapshot.elapsed,snapshot.game.ratings),locale()),signature,locale())
         const src = await imageDataUrl(file)
         if (active) image = {src,file}
       } catch { if (active) failed = true }
@@ -32,13 +35,13 @@
 </script>
 
 {#if image}
-  <img class="share-image" src={image.src} alt={[nickname,round.game.name,clock(round.elapsed)].filter(Boolean).join(' · ')} width="900" height="1200">
-  <p class="note hold-to-save">在手機上長按圖片即可儲存。</p>
+  <img class="share-image" src={image.src} alt={[nickname,score?.game.name ?? round.game.name,clock(round.elapsed)].filter(Boolean).join(' · ')} width="900" height="1200">
+  <p class="note hold-to-save">{t('pressToSave')}</p>
 {:else}
-  <p role="status">{clock(round.elapsed)} · {failed ? '無法產生分享圖。' : '正在產生分享圖…'}</p>
+  <p role="status">{clock(round.elapsed)} · {failed ? t('scoreImageFailed') : t('scoreImageLoading')}</p>
 {/if}
 <div class="minor-tools">
   {#if score}<ScoreShare {score} {nickname} {onname}/>{/if}
-  <button class="secondary" disabled={!image} onclick={() => image && download(image.file)}>下載分享圖</button>
-  <button class="text-button" onclick={ondetails}>查看完整結果</button>
+  <button class="secondary" disabled={!image} onclick={() => image && download(image.file)}>{t('downloadScoreImage')}</button>
+  <button class="text-button" onclick={ondetails}>{t('viewFullResult')}</button>
 </div>

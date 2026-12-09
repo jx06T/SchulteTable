@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { localizedPresetName } from './localized-game'
+  import { useI18n } from './i18n-context'
+  const { t, locale } = useI18n()
   import { onMount, untrack } from 'svelte'
   import { boardCells, boardSize, cellPose, posedCenter, poseTransform, shuffledValues } from './board-layout'
   import { clock, type RoundPreview, type CompletedRound } from './round'
@@ -12,6 +15,7 @@
 
   let {game,run,onfinish,onrestart}: {game:Preset;run:ActiveRound;onfinish:(r:RoundPreview)=>void;onrestart:()=>void} = $props()
   const checkpoint = untrack(() => run)
+  const name = $derived(localizedPresetName(game,locale(),checkpoint.layoutVersion ?? 1))
   const {seed,picks} = checkpoint
   const {values,cells} = untrack(() => ({
     values: shuffledValues(game.count,seed), cells: boardCells(game,seed,checkpoint.layoutVersion ?? 1)
@@ -175,51 +179,51 @@
   }
 
   async function shareGame() {
-    const url = gameUrl(game,location.origin)
+    const url = gameUrl(game,location.origin,locale())
     try {
       await navigator.clipboard.writeText(url)
       manualUrl = ''
-      shareMessage = '已複製遊戲連結。'
+      shareMessage = t('gameLinkCopied')
     } catch {
       manualUrl = url
-      shareMessage = '可選取下方網址並複製。'
+      shareMessage = t('selectToCopy')
     }
   }
 </script>
 
 <section class="interior">
-  <div class="section-heading"><h1>{game.name}</h1><span>{game.layout === '經典方格' ? Math.sqrt(game.count) + ' × ' + Math.sqrt(game.count) : game.count + ' 格'}</span></div>
+  <div class="section-heading"><h1>{name}</h1><span>{game.layout === '經典方格' ? Math.sqrt(game.count) + ' × ' + Math.sqrt(game.count) : game.count + t('cells2')}</span></div>
   <div class="section-heading play-status">
-    <span>{range(game).join(' → ')}{#if game.showTarget && phase === 'play'} · 找 {symbol(expected,game.letters)}{/if}</span>
-    <strong aria-label={game.countdown ? '剩餘時間' : '經過時間'}>{clock(game.countdown ? Math.max(0,game.limit*1000-elapsed) : elapsed)}</strong>
+    <span>{range(game).join(' → ')}{#if game.showTarget && phase === 'play'} {t('findNext')} {symbol(expected,game.letters)}{/if}</span>
+    <strong aria-label={game.countdown ? t('timeRemaining') : t('elapsed')}>{clock(game.countdown ? Math.max(0,game.limit*1000-elapsed) : elapsed)}</strong>
   </div>
-  <div class="play-board" class:shuffling={ready && phase === 'opening'} role="group" aria-label={game.name + '棋盤'}
+  <div class="play-board" class:shuffling={ready && phase === 'opening'} role="group" aria-label={name + t('board')}
     onpointerdown={press} onpointerup={release} onpointercancel={() => pointer = undefined} onlostpointercapture={() => pointer = undefined}>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#if phase === 'play'}
-      <svg class="board-inputs" viewBox="0 0 256 256" role="group" aria-label="選擇格子">
+      <svg class="board-inputs" viewBox="0 0 256 256" role="group" aria-label="{t('selectCell')}">
         {#each cells as cell,index}
           {@const pose = cellPose(game,cell,index,elapsed)}
           {@const [x,y] = posedCenter(cell.center,pose)}
-          <path d={cell.path} role="button" tabindex="0" aria-label={game.memory ? '格子 '+(index+1) : symbol(values[index],game.letters)}
+          <path d={cell.path} role="button" tabindex="0" aria-label={game.memory ? t('cellLabel')+(index+1) : symbol(values[index],game.letters)}
             transform={poseTransform(pose)}
             onkeydown={event=>key(event,index)} onclick={event=>{if (event.detail === 0) select(index)}}/>
           {#if !game.memory}<text aria-hidden="true" {x} {y} text-anchor="middle" dominant-baseline="central" font-size={cell.fontSize*Math.min(pose.scaleX,pose.scaleY)}>{symbol(values[index],game.letters)}</text>{/if}
         {/each}
       </svg>
     {/if}
-    {#if ready && phase === 'opening'}<div class="board-countdown" role="status" aria-label={'倒數 ' + countdown}><span>{countdown}</span></div>{/if}
+    {#if ready && phase === 'opening'}<div class="board-countdown" role="status" aria-label={t('countdownLabel') + countdown}><span>{countdown}</span></div>{/if}
   </div>
-  {#if phase === 'memory'}<p class="summary" role="status">記憶預覽 · {previewLeft} 秒</p>{/if}
-  {#if loadError}<p role="alert">棋盤載入失敗，請重新開始。</p>{/if}
-  <div class="round-progress" role="progressbar" aria-label="對局進度" aria-valuemin="0" aria-valuemax={segments} aria-valuenow={stage}>
+  {#if phase === 'memory'}<p class="summary" role="status">{t('memoryPreviewDot')} {previewLeft} {t('seconds')}</p>{/if}
+  {#if loadError}<p role="alert">{t('boardLoadFailed')}</p>{/if}
+  <div class="round-progress" role="progressbar" aria-label="{t('roundProgress')}" aria-valuemin="0" aria-valuemax={segments} aria-valuenow={stage}>
     {#each Array(segments) as _,index}<span class:filled={index < stage}></span>{/each}
   </div>
-  <div class="actions"><button class="secondary" onclick={() => leaving = true}>放棄本局</button><button class="primary" onclick={onrestart}>重新開始</button></div>
-  <button class="text-button" onclick={shareGame}>複製挑戰連結</button>
+  <div class="actions"><button class="secondary" onclick={() => leaving = true}>{t('quitRound')}</button><button class="primary" onclick={onrestart}>{t('restart')}</button></div>
+  <button class="text-button" onclick={shareGame}>{t('copyChallenge')}</button>
   {#if shareMessage}<p class="note" role="status">{shareMessage}</p>{/if}
-  {#if manualUrl}<input type="text" readonly value={manualUrl} aria-label="遊戲連結" onfocus={event => event.currentTarget.select()}/>{/if}
+  {#if manualUrl}<input type="text" readonly value={manualUrl} aria-label="{t('gameLink')}" onfocus={event => event.currentTarget.select()}/>{/if}
   {#if leaving}
-    <ConfirmDialog title="放棄本局？" confirmText="放棄並查看結果" onconfirm={() => finish('abandoned')} oncancel={() => leaving = false}>仍可下載或分享這局的結果。</ConfirmDialog>
+    <ConfirmDialog title={t('quitQuestion')} confirmText={t('quitAndSee')} onconfirm={() => finish('abandoned')} oncancel={() => leaving = false}>{t('quitHelp')}</ConfirmDialog>
   {/if}
 </section>

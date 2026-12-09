@@ -8,6 +8,8 @@
 
 「借過一下」的公開榜使用 `s-expert@3`，採計第 7 版起的間歇移位。舊對局仍可在裝置上查看，排名的版本切換無須遷移 D1 資料表。
 
+「換向圓環」使用 `r-expert@2`，採計第 8 版起各圈錯開換向的對局。舊的 `r-expert@1` 保留獨立成績與既有連結，排行榜主列表只列新版。
+
 - 本機執行 `npx wrangler d1 migrations apply schulte-db --local` 後啟動 `npm run dev:worker` 與 `npm run dev`。Vite 會將 `/api` 轉到本機 Worker。可由開局確認頁的「查看排行榜」進入官方榜。
 - `node tests/d1-ranking.cjs` 使用乾淨的 Miniflare D1 套用全部 migrations，測試 1／1 名、15 筆成就門檻、匿名玩家、同分、重送、並行更新、撤銷及舊分享連結。測試中的成績只存在隔離環境。
 - 憑證效期為 24 小時，無倒數的排名局最多採計 1 小時。每格平均快於 85 毫秒的完成局進入人工審核。Worker 每 15 分鐘清理過期的未完成開局。匿名身份用瀏覽器 Cookie 辨識，重新安裝或換裝置會取得不同身份。

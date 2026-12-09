@@ -1,6 +1,7 @@
 import { boardCodeForPath, boardPageFor } from './board-pages'
 import { decodePreset, encodePreset, recoverSharedPreset } from './preset-codec'
 import { officialPresets, type Preset } from './preset-config'
+import { localizedPath, unlocalizedPath, type Locale } from './locale'
 
 const readyPrefix = '#ready?'
 const playPrefix = '#play?'
@@ -18,12 +19,12 @@ export function boardPath(preset: Preset, phase: 'ready' | 'play' | 'edit' | 're
   return path+search+(phase === 'ready' ? '' : '#'+phase)
 }
 
-export function gameUrl(preset: Preset, origin: string) {
-  return new URL(boardPath(preset),origin).href
+export function gameUrl(preset: Preset, origin: string, locale: Locale = 'zh-Hant') {
+  return new URL(localizedPath(boardPath(preset),locale),origin).href
 }
 
 export function readBoardSettings(path: string, search: string) {
-  const code = boardCodeForPath(path.replace(/\/play\/?$/,''))
+  const code = boardCodeForPath(unlocalizedPath(path).replace(/\/play\/?$/,''))
   if (!code) return null
   const official = officialPresets[code]
   const params = new URLSearchParams(search)

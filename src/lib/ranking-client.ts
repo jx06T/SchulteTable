@@ -27,10 +27,12 @@ export async function getRankedTicket(run: ActiveRound, game: Preset, nickname: 
       const response = await post('/api/ranked-rounds',{settings:encodePreset(game).toString(),requestKey:run.id,nickname},signal)
       if (!response.ok) return undefined
       const ticket = await response.json()
-      if (typeof ticket?.id !== 'string' || !rankedRoundId.test(ticket.id) || ticket.boardKey !== board.key
+      if (typeof ticket?.id !== 'string' || !rankedRoundId.test(ticket.id)
         || !Number.isInteger(ticket.seed) || ticket.seed < 0 || ticket.seed > 0xffffffff
         || !isLayoutVersion(ticket.layoutVersion) || !Number.isSafeInteger(ticket.expiresAt)) return undefined
-      return {id:ticket.id,boardKey:board.key,seed:ticket.seed,layoutVersion:ticket.layoutVersion,expiresAt:ticket.expiresAt}
+      const issuedBoard = rankedChallenge(game,ticket.layoutVersion)
+      if (!issuedBoard || ticket.boardKey !== issuedBoard.key) return undefined
+      return {id:ticket.id,boardKey:issuedBoard.key,seed:ticket.seed,layoutVersion:ticket.layoutVersion,expiresAt:ticket.expiresAt}
     }
     // Serialize initial cookie issuance across new tabs on the same origin.
     return navigator.locks ? await navigator.locks.request('schulte-ranked-open',{signal},request) : await request()
