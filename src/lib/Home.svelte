@@ -8,7 +8,7 @@
   import Icon from './Icon.svelte'
   import { customPresetName, range, rulesKey, type Preset } from './presets'
   import { homeCategories, officialByPresetId, officialRankedPresets, type HomeCategory } from './official-challenges'
-  import { motionSummary } from './preset-summary'
+  import { homeMotionLabel } from './preset-summary'
   import { homeGuide, homePoster } from './home-content'
 
   let { saved, homeOptions, category, oncategory, current, lastConfig, randomized, onchoose, onrandom, onedit, onconfirm, onadd, onremove }: {
@@ -68,10 +68,10 @@
       {#if official}
         <span class="preset-name-with-note">
           <strong>{localizedChallengeTitle(official,locale())}</strong>
-          <small>{official.feature ? localLabel(official.feature,locale()) : motionSummary(preset,undefined,locale())}</small>
+          <small>{homeMotionLabel(preset,official.feature,locale())}</small>
         </span>
       {:else}
-        <strong class="custom-preset-name">{preset.name}</strong>
+        <strong class="custom-preset-name" title={preset.name}>{preset.name}</strong>
       {/if}
       <span class="quantity">{preset.count}{t('cells2')}</span>
     </button>
@@ -113,7 +113,7 @@
             <span class="glyph" aria-hidden="true"><Icon name="history"/></span>
             <span class="preset-name-with-note">
               <strong>{t('lastSetup')}</strong>
-              <small>{localizedPresetName(previous,locale())}</small>
+              <small title={localizedPresetName(previous,locale())}>{localizedPresetName(previous,locale())}</small>
             </span>
             <span class="quantity">{previous.count}{t('cells2')}</span>
           </button>

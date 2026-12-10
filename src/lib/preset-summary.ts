@@ -20,6 +20,24 @@ export function motionSummary(preset: Preset, layoutVersion?: number, locale: Lo
   return `${localLabel(label,locale)} · ${locale === 'en' ? localLabel(speed,locale) : speed+'速'}`
 }
 
+const shortHomeMotionLabels: Record<string, string> = {
+  [directions.alternating]: 'Opposing rings',
+  [directions.differential]: 'Variable speeds',
+  [directions.reversing]: 'Direction changes',
+  轉向波浪: 'Turning wave',
+  整盤旋轉: 'Board rotation',
+  圓形外框旋轉: 'Circular rotation',
+  間歇移位: 'Intermittent shifts',
+}
+
+export function homeMotionLabel(preset: Preset, feature: string | undefined, locale: Locale) {
+  if (feature) return (locale === 'en' ? shortHomeMotionLabels[feature] : undefined) ?? localLabel(feature,locale)
+  if (locale === 'en' && preset.motion && motionStyleFor(preset) === 'rotate' && preset.direction === 'alternating') {
+    return `Opposite · ${localLabel(speedLabel(preset.speed ?? defaultSpeed),locale)}`
+  }
+  return motionSummary(preset,undefined,locale)
+}
+
 export function presetSetupLabel(preset: Preset, layoutVersion?: number, locale: Locale = 'zh-Hant') {
   if (locale === 'en') return [
     sizeLabel(preset,locale), preset.letters ? 'Letters' : 'Numbers', preset.reverse ? 'Descending' : 'Ascending', motionSummary(preset,layoutVersion,locale),

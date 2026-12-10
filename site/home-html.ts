@@ -1,12 +1,12 @@
 import { homeGuide, homePoster } from '../src/lib/home-content'
 import { officialPresets, type Layout } from '../src/lib/preset-config'
 import { homePresets, officialByPresetId } from '../src/lib/official-challenges'
-import { motionSummary } from '../src/lib/preset-summary'
+import { homeMotionLabel } from '../src/lib/preset-summary'
 import { boardPath } from '../src/lib/share-settings'
 import { boardPreview } from './board-preview'
 import { siteFooter, siteHeader } from './content-layout'
 import { localizedPath, type Locale } from '../src/lib/locale'
-import { localLabel, translate } from '../src/lib/messages'
+import { translate } from '../src/lib/messages'
 import { localizedChallengeTitle, localizedPresetName } from '../src/lib/localized-game'
 
 const glyphs: Record<Layout,string> = {
@@ -21,7 +21,7 @@ export function homeHtml(locale: Locale) {
         <a class="preset" href="${localizedPath(boardPath(preset),locale).replaceAll('&','&amp;')}">
           <span class="preset-badge">${translate(locale,'official')}</span>
           <span class="glyph" aria-hidden="true">${glyphs[preset.layout]}</span>
-          <span class="preset-name-with-note"><strong>${localizedChallengeTitle(entry,locale)}</strong><small>${entry.feature ? localLabel(entry.feature,locale) : motionSummary(preset,undefined,locale)}</small></span>
+          <span class="preset-name-with-note"><strong>${localizedChallengeTitle(entry,locale)}</strong><small>${homeMotionLabel(preset,entry.feature,locale)}</small></span>
           <span class="quantity">${preset.count}${translate(locale,'cells2')}</span>
         </a>
       </div>`

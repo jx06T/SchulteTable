@@ -135,10 +135,14 @@ input[type=text],select { display: block; margin: 5px 0 12px; border: var(--rule
 .preset-name-with-note { flex:1; min-width:0; line-height:1.2 }
 .preset-name-with-note strong,.preset-name-with-note small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .preset-name-with-note small { font-size:12px; font-weight:550 }
-:lang(en) .preset-panel { --preset-badge-width:50px; --preset-action-width:clamp(58px,15cqw,76px) }
-:lang(en) .home-options .preset-row { block-size:auto; min-block-size:var(--preset-row-size) }
-:lang(en) .preset .glyph { width:24px }
-:lang(en) .preset-name-with-note :is(strong,small) { white-space:normal; overflow-wrap:anywhere }
+:lang(en) .preset-panel { --preset-badge-width:clamp(42px,15cqw,50px); --preset-action-width:clamp(58px,15cqw,76px) }
+:lang(en) .preset { gap:clamp(3px,calc(5cqw - 9px),10px); padding-inline:clamp(5px,2cqw,10px) }
+:lang(en) .preset .preset-badge { padding-inline:2px; font-size:clamp(11px,3.9cqw,12px) }
+:lang(en) .preset .glyph { width:clamp(16px,6.6cqw,24px); font-size:clamp(18px,7cqw,28px) }
+:lang(en) .preset .glyph .inline-icon { width:100%; height:auto }
+:lang(en) .preset .quantity { font-size:clamp(11px,3.9cqw,14px) }
+:lang(en) .preset strong { font-size:clamp(12px,4.6cqw,21px) }
+:lang(en) :is(.custom-preset-name,.random-row strong) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .editor-recommendation { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 12px; margin:16px 0; padding:8px 12px; background:color-mix(in srgb,var(--color-ink) 5%,var(--color-paper)) }
 .editor-recommendation .ranking-note { color:var(--color-muted) }
 .editor-recommendation button { display:inline-flex; align-items:center; gap:6px }
