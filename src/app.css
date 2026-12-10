@@ -187,7 +187,6 @@ small { display: block; font-weight: 700 }
 .minor-tools .text-button { color:var(--color-muted); font-weight:500 }
 .preview-hud { padding-bottom:10px; font-size:14px }
 .preview-hud .target { padding:4px 8px }
-.preview-best { margin-inline-start:auto; font-variant-numeric:tabular-nums }
 .ready-page { max-width:600px }
 .ready-page .settings-preview { position:static }
 .ready-page .preview-heading { min-height:0 }
@@ -195,8 +194,15 @@ small { display: block; font-weight: 700 }
 .ready-preset strong { font-size:20px }
 .ready-preview-meta { flex:none; text-align:end }
 .ready-start { margin-block-start:12px }
-.ready-ranking { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; margin:8px 0 0 }
-.ready-ranking .text-button { font-size:inherit }
+.ready-ranking { margin-block-start:8px; color:var(--color-muted) }
+.ready-ranking-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px }
+.ready-ranking-row .text-button { display:inline-flex; align-items:center; font-size:inherit; white-space:nowrap }
+.ready-best { font-variant-numeric:tabular-nums; white-space:nowrap }
+.ready-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; gap:8px; margin-block:10px 8px; color:var(--color-muted); font-size:14px }
+.ready-actions .text-button { font-weight:500; text-wrap:balance }
+.ready-actions > :first-child { text-align:start }
+.ready-actions > :nth-child(2) { text-align:center }
+.ready-actions > :last-child { text-align:end }
 .ready-page .sample-image svg,.worksheet-sample svg { max-height:clamp(200px,38vh,340px) }
 .rule-summary,.ready-details { margin-top:14px; font-size:14px }
 .rule-summary { border-block:var(--rule) }
@@ -224,8 +230,8 @@ input[type=number] { display:block; border:var(--rule); padding:8px 10px; width:
 .result-actions { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:8px; margin-top:12px }
 .result-actions button { padding:8px 6px; text-align:center; font-size:clamp(13px,3.4cqw,16px) }
 .round-comparison { margin-top:20px }
-.round-comparison + .round-comparison { border-top:var(--rule); padding-top:12px }
-.round-comparison h2 { margin-bottom:6px; font-size:15px }
+.round-comparison > h2 { margin-bottom:6px; font-size:15px }
+.round-comparison + .round-comparison > h2 { padding-block-end:6px; border-block-end:var(--rule) }
 .round-comparison dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .round-comparison dt,.round-comparison dd { color:var(--color-muted); font-size:14px }
 .round-comparison strong { color:var(--color-ink); font:700 20px/1.4 Consolas,monospace }

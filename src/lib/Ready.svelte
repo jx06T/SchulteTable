@@ -103,20 +103,24 @@
   <div class="section-heading"><h1>{localLabel(preset.layout,locale())}</h1><button class="text-button" onclick={onback}>{t('back')}</button></div>
   <SettingsPreview {preset} {seed} editable={false}/>
   <button class="primary start ready-start" type="button" onclick={onstart}>{t('navGame')} <Icon name="arrow"/></button>
-  <p class="note ranking-note ready-ranking">
+  <div class="ranking-note ready-ranking">
     {#if ranked}
-      <span>{t('submittedAutomaticallyInline')} {@render newTabLink('/me?board='+ranked.key,t('viewLeaderboard'))}</span>
-      {#if bestLabel}<span class="preview-best">{t('bestTime')} <strong>{bestLabel}</strong></span>{/if}
-    {:else}{t('personalOnly')}{/if}
-  </p>
-  <div class="minor-tools">
+      <div class="ready-ranking-row">
+        {@render newTabLink('/me?board='+ranked.key,t('leaderboard'))}
+        {#if bestLabel}<span class="ready-best">{t('bestTime')} <strong>{bestLabel}</strong></span>{/if}
+      </div>
+      <p class="-mt-1">{t('submittedAutomatically')}</p>
+    {:else}<p>{t('personalOnly')}</p>{/if}
+  </div>
+  <div class="ready-actions">
     <button class="text-button" onclick={onedit}>{t('editSetup')}</button>
-    <button class="text-button" onclick={copy}>{t('copyChallenge')}</button>
-    <button class="text-button" disabled={added} onclick={onadd}>{added ? t('presetExists') : t('addPreset')}</button>
+    <button class="text-button" onclick={copy}>{t('copyLink')}</button>
+    {#if added}<span>{t('presetSaved')}</span>
+    {:else}<button class="text-button" onclick={onadd}>{t('addPreset')}</button>{/if}
   </div>
   <section class="ready-details"><h2>{t('playDetails')}</h2>
     {#if boardPage}
-      <p class="note">{boardPage.english} · {boardPage.heading}</p>
+      <p class=" font-bold">{boardPage.english} · {boardPage.heading}</p>
       <p>{boardPage.detail}</p>
       <p>{@render newTabLink('/guide/variants',t('compareBoards'))}</p>
     {/if}
