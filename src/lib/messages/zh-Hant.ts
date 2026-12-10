@@ -1,4 +1,6 @@
 export const zhHant = {
+  navPlay: "開始遊戲",
+  navHome: "回到首頁",
   navGame: "開始遊戲",
   navRecords: "我的成績",
   navLabel: "主選單",

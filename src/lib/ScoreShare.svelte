@@ -81,7 +81,7 @@
   <p class="note">{t('shareNicknameHelp')}</p>
   <form onsubmit={event => { event.preventDefault(); submit(publicNickname(draft)) }}>
     <label class="form-label">{t('nickname')}<input type="text" class="share-nickname" bind:value={draft} maxlength="24" placeholder="{t('nicknamePlaceholder')}"></label>
-    <button class="text-button" type="button" onclick={() => draft = nicknameSuggestion(draft)}>{t('suggestNickname')}</button>
+    <button class="text-button" type="button" onclick={() => draft = nicknameSuggestion(draft,locale())}>{t('suggestNickname')}</button>
     <div class="actions">
       <button class="secondary" type="button" onclick={() => submit('')}>{t('shareAnonymous')}</button>
       <button class="primary" type="submit" disabled={!publicNickname(draft)}>{t('saveAndShare')}</button>

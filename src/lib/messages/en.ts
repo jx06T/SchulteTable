@@ -1,5 +1,7 @@
 import type { zhHant } from './zh-Hant'
 export const en = {
+  navPlay: "Play",
+  navHome: "Home",
   navGame: "Start Game",
   navRecords: "My Scores",
   navLabel: "Main navigation",

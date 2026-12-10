@@ -1,4 +1,4 @@
-import { mainNavigation } from '../src/lib/site-nav'
+import { languageSwitchContent, mainNavigation } from '../src/lib/site-nav'
 import { ratingGridExponent, ratingsFor } from '../src/lib/ratings'
 import { officialByPresetId } from '../src/lib/official-challenges'
 import { builtins, officialPresets } from '../src/lib/preset-config'
@@ -6,23 +6,23 @@ import { boardPath } from '../src/lib/share-settings'
 import { boardPreview } from './board-preview'
 import type { ContentPage } from '../src/lib/site-routes'
 import { alternateLocale, languageNames, localizedPath, type Locale } from '../src/lib/locale'
-import { localLabel, translate } from '../src/lib/messages'
+import { localLabel, translate, type MessageKey } from '../src/lib/messages'
 import { localizedChallengeTitle, localizedPresetName } from '../src/lib/localized-game'
 
 export function siteHeader({ active, homeLabel, locale = 'zh-Hant', path = '/' }: {
   active?: typeof mainNavigation[number]['page']
-  homeLabel?: string
+  homeLabel?: MessageKey
   locale?: Locale
   path?: string
 } = {}) {
   const other = alternateLocale(locale)
   const links = mainNavigation.map(({ page, href, label }) =>
-    `<a href="${localizedPath(href,locale)}"${page === active ? ' aria-current="page"' : ''}>${page === 'home' && homeLabel ? homeLabel : localLabel(label,locale)}</a>`
+    `<a href="${localizedPath(href,locale)}"${page === active ? ' aria-current="page"' : ''}>${translate(locale,page === 'home' && homeLabel ? homeLabel : label)}</a>`
   ).join('')
   return `<header class="masthead">
-        <a class="brand" href="${localizedPath('/',locale)}" aria-label="${translate(locale,'brandHome')}"><i aria-hidden="true"></i>Schulte Table</a>
+        <a class="brand" href="${localizedPath('/',locale)}" aria-label="${translate(locale,'brandHome')}"><i aria-hidden="true"></i><span>Schulte Table</span></a>
         <nav aria-label="${translate(locale,'navLabel')}">${links}</nav>
-        <a class="language-switch" href="${localizedPath(path,other)}" lang="${other}" hreflang="${other}">${languageNames[other]}</a>
+        <a class="language-switch" href="${localizedPath(path,other)}" lang="${other}" hreflang="${other}" aria-label="${languageNames[other]}" title="${languageNames[other]}">${languageSwitchContent(other)}</a>
       </header>`
 }
 
@@ -82,7 +82,7 @@ export function applyContentLayout(html: string, currentPage: ContentPage, local
   }
   if (currentPage === '/worksheets') content = content.replace('<!-- worksheet-preview -->',worksheetFallback(locale))
   return content.replace('<!-- content-layout -->', `<div class="shell">
-      ${siteHeader({ locale, path:currentPage, homeLabel:currentPage === '/worksheets' ? translate(locale,'backHome') : undefined })}
+      ${siteHeader({ locale, path:currentPage, homeLabel:currentPage === '/worksheets' ? 'navHome' : undefined })}
       <main class="interior content-page">`)
     .replace('<!-- /content-layout -->', `</main>
       ${siteFooter(currentPage,locale)}

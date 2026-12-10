@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useI18n } from './i18n-context'
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   import { nicknameSuggestion, readNickname, saveNickname } from './player-local'
   import { publicNickname } from './result-sharing'
   import { syncRankingNickname } from './ranking-client'
@@ -60,7 +60,7 @@
   <p class="note">{t('rankIntro')} {standing.rank} {t('nicknameQuestion')}</p>
   <form onsubmit={submit}>
     <label class="form-label">{t('nickname')}<input type="text" maxlength="24" bind:value={draft} placeholder="{t('nicknamePlaceholder')}"></label>
-    <button class="text-button" type="button" onclick={() => draft = nicknameSuggestion(draft)}>{t('suggestNickname')}</button>
+    <button class="text-button" type="button" onclick={() => draft = nicknameSuggestion(draft,locale())}>{t('suggestNickname')}</button>
     {#if status}<p class="note" role="alert">{status}</p>{/if}
     <div class="actions">
       <button class="secondary" type="button" disabled={saving} onclick={() => dialog?.close()}>{t('stayAnonymous')}</button>

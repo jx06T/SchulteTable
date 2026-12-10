@@ -174,7 +174,7 @@
         <label class="form-label">{t('nicknameOptional')}<input type="text" maxlength="24" bind:value={nickname} aria-describedby="nickname-help" placeholder="{t('anonymous')}"></label>
         <p id="nickname-help" class="note">{t('nicknameHelp')}</p>
         <div class="minor-tools">
-          <button class="text-button" type="button" onclick={() => nickname = nicknameSuggestion(nickname)}>{t('suggestNickname')}</button>
+          <button class="text-button" type="button" onclick={() => nickname = nicknameSuggestion(nickname,locale())}>{t('suggestNickname')}</button>
           <button class="secondary" type="submit" disabled={savingNickname}>{t('saveNickname')}</button>
         </div>
       </form>

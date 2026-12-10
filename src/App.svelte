@@ -8,7 +8,7 @@
   import PublicResult from './lib/PublicResult.svelte'
   import PlayerRecords from './lib/PlayerRecords.svelte'
   import SiteFooter from './lib/SiteFooter.svelte'
-  import { mainNavigation } from './lib/site-nav'
+  import { languageSwitchContent, mainNavigation } from './lib/site-nav'
   import { homeTitleFor } from './lib/home-content'
   import { alternateLocale, languageNames, localeFromPath, localizedPath, unlocalizedPath } from './lib/locale'
   import { localLabel, translate, type MessageKey } from './lib/messages'
@@ -432,13 +432,13 @@
 
 <div class="shell">
   <header class="masthead">
-    <a class="brand" href={localPath('/')} onclick={followMenu} aria-label="{t('brandHome')}"><i aria-hidden="true"></i>Schulte Table</a>
+    <a class="brand" href={localPath('/')} onclick={followMenu} aria-label="{t('brandHome')}"><i aria-hidden="true"></i><span>Schulte Table</span></a>
     <nav aria-label="{t('navLabel')}">
       {#each mainNavigation as item}
-        <a href={localPath(item.href)} onclick={followMenu} aria-current={item.page === (page === 'history' ? 'history' : 'home') ? 'page' : undefined}>{localLabel(item.label,locale)}</a>
+        <a href={localPath(item.href)} onclick={followMenu} aria-current={item.page === (page === 'history' ? 'history' : 'home') ? 'page' : undefined}>{t(item.label)}</a>
       {/each}
     </nav>
-    <a class="language-switch" href={languageHref} lang={otherLanguage} hreflang={otherLanguage} onclick={preserveLanguageDraft}>{languageNames[otherLanguage]}</a>
+    <a class="language-switch" href={languageHref} lang={otherLanguage} hreflang={otherLanguage} aria-label={languageNames[otherLanguage]} title={languageNames[otherLanguage]} onclick={preserveLanguageDraft}>{@html languageSwitchContent(otherLanguage)}</a>
   </header>
   <main>
     {#if page === 'home'}
