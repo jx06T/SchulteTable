@@ -3,7 +3,7 @@ import { localizedPath, type Locale } from './locale'
 import { localizedBoardPage } from './localized-game'
 import { layoutCodes } from './preset-config'
 
-export const homeTitle = '舒爾特方格線上版｜免費數字挑戰 · Schulte Table'
+export const homeTitle = '舒爾特方格線上版｜注意力測試 · Schulte Table'
 export const homeTitleFor = (locale: Locale) => locale === 'en' ? 'Play the Schulte Table Online · Schulte Table' : homeTitle
 export const homePoster = (locale: Locale) => `<section class="poster">
   <div class="title-cut"><h1>${locale === 'en' ? 'Schulte<span>Table</span>' : '舒爾特<span>方格</span>'}</h1></div>
