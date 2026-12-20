@@ -23,10 +23,12 @@ for (const path of pages) {
   assert.equal([...html.matchAll(/<h1[\s>]/g)].length,1,path)
   assert.equal(html.match(/<link rel="canonical" href="([^"]+)">/)?.[1],site+path,path)
   assert.ok(!html.includes('content="noindex'),path)
+  assert.ok(html.includes(`rel="manifest" href="/manifest${english ? '-en' : ''}.webmanifest"`),path)
+  assert.ok(html.includes('rel="apple-touch-icon" href="/pwa/apple-touch-icon.png"'),path)
   assert.match(html,/<meta property="og:image" content="https:\/\/schulte\.jx06t\.com\/social-card.png">/)
   titles.add(html.match(/<title>([^<]+)<\/title>/)[1])
   descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)[1])
-  for (const href of links(html).filter(url => url.startsWith('/') && !/\.(js|css|svg|png)$/.test(url))) {
+  for (const href of links(html).filter(url => url.startsWith('/') && !/\.(js|css|svg|png|webmanifest)$/.test(url))) {
     const destination = new URL(href.replaceAll('&amp;','&'),site)
     const target = destination.pathname
     assert.ok(pages.includes(target) || target === '/me' || target === '/en/me'
@@ -34,6 +36,18 @@ for (const path of pages) {
     if (destination.hash && target === '/about') assert.ok(documentFor(target).includes(`id="${destination.hash.slice(1)}"`),href)
   }
 }
+for (const [file,start] of [['manifest.webmanifest','/'],['manifest-en.webmanifest','/en']]) {
+  const manifest = JSON.parse(read(file))
+  assert.equal(manifest.id,'/')
+  assert.equal(manifest.scope,'/')
+  assert.equal(manifest.display,'standalone')
+  assert.equal(manifest.start_url,start)
+  for (const size of [192,512]) {
+    const icon = manifest.icons.find(icon=>icon.sizes===`${size}x${size}`)
+    assert.ok(existsSync('dist'+icon.src),icon.src)
+  }
+}
+assert.ok(existsSync('dist/sw.js'))
 assert.equal(titles.size,pages.length)
 assert.equal(descriptions.size,pages.length)
 const home = documentFor('/')

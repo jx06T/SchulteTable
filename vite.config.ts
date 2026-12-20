@@ -10,6 +10,7 @@ import { storedShareId } from './src/lib/result-sharing'
 import { canonicalRedirects, contentPages, isContentPage, playPaths, productionOrigin } from './src/lib/site-routes'
 import { homeHtml } from './site/home-html'
 import { alternateLocale, localeFromPath, localizedPath, unlocalizedPath } from './src/lib/locale'
+import { pwa } from './site/pwa'
 
 const workspaceRoot = fileURLToPath(new URL('.',import.meta.url))
 const pagesRoot = resolve(workspaceRoot,'src/pages')
@@ -149,7 +150,8 @@ export default defineConfig(({ command, mode }) => ({
   resolve:{ alias:{ '/src':normalizePath(resolve(workspaceRoot,'src')) } },
   server:{ proxy:apiProxy },
   preview:{ proxy:apiProxy },
-  plugins: [svelte(), tailwind(), pageEntries(), siteMetadata(loadEnv(mode,workspaceRoot).VITE_SITE_URL || (command === 'build' ? productionOrigin : undefined))],
+  plugins: [svelte(), tailwind(), pageEntries(), siteMetadata(loadEnv(mode,workspaceRoot).VITE_SITE_URL || (command === 'build' ? productionOrigin : undefined)),
+    pwa([...publicFiles.keys(),'/me','/en/me',...playPaths.flatMap(path=>[path,localizedPath(path,'en')])],command === 'build')],
   build: {
     outDir:resolve(workspaceRoot,'dist'),
     emptyOutDir:true,
